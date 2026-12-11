@@ -17,3 +17,17 @@ Simulationen
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
 
 
+Dokumentation
+-------------
+
+Da das alles mit Claude.ai entstanden ist, habe ich im Ordner `docs/` die benutzten Prompts inklusive der Antworten von Claude eingefügt. 
+
+
+Hintergrund
+-----------
+
+Das sind für mich kleine Experimente in der Nutzung von LLM zur Erzeugung von Unterrichtsmaterialien. Ich setze diese bei mir ein, teilweise im Unterricht oder in Hausaufgaben, wo die Schülerinnen und Schüler diese HTML-Seiten erhalten und damit Aufgaben lösen bzw. Sachverhalte sich aneignen sollen.
+
+Feedback ist erwünscht. frank.meierATedu.zh.ch (AT durch '@' ersetzen)
+
+

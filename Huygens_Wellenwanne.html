@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huygenssches Prinzip – Wellenwanne</title>
+<style>
+  :root{
+    --bg:#eef1f5; --panel:#ffffff; --ink:#1b2430; --muted:#5d6b7c; --line:#d6dce4;
+    --accent:#1f6feb; --accent2:#e8590c; --ok:#2b8a3e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  header{padding:14px 22px 6px}
+  header h1{margin:0;font-size:22px;font-weight:650}
+  header p{margin:2px 0 0;color:var(--muted)}
+  main{display:flex;gap:16px;padding:10px 22px 16px;align-items:flex-start;justify-content:center}
+  .views{flex:1 1 auto;min-width:0;max-width:calc(56vh * 1000 / 640 + 26px);display:flex;flex-direction:column;gap:12px}
+  @media (max-height: 600px){ .views{max-width:none} }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .ptitle{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ptitle .muted{font-weight:400;color:var(--muted)}
+  canvas{display:block;width:100%;height:auto;border-radius:6px}
+  #top{cursor:ns-resize;touch-action:none}
+  aside{flex:0 0 320px;display:flex;flex-direction:column;gap:12px}
+  .group h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  .row{margin:8px 0}
+  .row label{display:flex;justify-content:space-between;font-size:14px}
+  .row output{font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  button{font:inherit;border:1px solid var(--line);background:#f7f9fb;border-radius:8px;padding:7px 12px;cursor:pointer}
+  button:hover{background:#eef2f7}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;width:100%;padding:10px}
+  button.primary.off{background:#fff;color:var(--accent)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{flex:1;border:0;border-radius:0;border-right:1px solid var(--line);background:#fff;padding:8px 4px}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent);color:#fff;font-weight:600}
+  .btnrow{display:flex;gap:8px}
+  .btnrow button{flex:1}
+  .check{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-size:14px}
+  .check input{margin-top:3px}
+  .check.disabled{color:#a0a8b3}
+  .readout{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;margin-top:6px;
+           background:#f5f8fb;border-radius:8px;padding:8px 10px}
+  .readout span:nth-child(odd){color:var(--muted)}
+  .readout span:nth-child(even){font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+  details{font-size:14px}
+  details summary{cursor:pointer;font-weight:600}
+  details p{margin:6px 0}
+  .hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+  footer{padding:0 22px 16px;color:var(--muted);font-size:12px}
+  @media (max-width: 1000px){ main{flex-direction:column} aside{flex-basis:auto;width:100%} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Huygenssches Prinzip in der Wellenwanne</h1>
+  <p>Jeder Punkt einer Wellenfront ist Ausgangspunkt einer neuen Elementarwelle.</p>
+</header>
+
+<main>
+  <section class="views">
+    <div class="panel">
+      <div class="ptitle">Draufsicht <span class="muted" id="cutInfo"></span></div>
+      <canvas id="top" width="1000" height="640"></canvas>
+      <p class="hint">In die Wanne klicken oder ziehen: verschiebt die Schnittlinie für die Seitenansicht.</p>
+    </div>
+    <div class="panel">
+      <div class="ptitle">Seitenansicht entlang der Schnittlinie <span class="muted" id="exagInfo"></span></div>
+      <canvas id="side" width="1000" height="240"></canvas>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel group">
+      <h2>Wellengenerator</h2>
+      <button id="genBtn" class="primary">Generator ausschalten</button>
+      <div class="row">
+        <label for="freq">Frequenz <output id="freqOut"></output></label>
+        <input type="range" id="freq" min="0.5" max="2.5" step="0.05" value="1">
+      </div>
+      <div class="readout">
+        <span>Wellenlänge λ</span><span id="lamOut"></span>
+        <span>Ausbreitungsgeschw. c</span><span id="cOut"></span>
+        <span>Periode T</span><span id="TOut"></span>
+        <span>Wellen auf 3.6 m</span><span id="nOut"></span>
+      </div>
+    </div>
+
+    <div class="panel group">
+      <h2>Hindernis in der Mitte</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="none" class="active">Kein</button>
+        <button data-mode="single">Einzelspalt</button>
+        <button data-mode="double">Doppelspalt</button>
+      </div>
+      <div class="row" id="widthRow" hidden>
+        <label for="width"><span id="widthLabel">Spaltbreite</span> <output id="widthOut"></output></label>
+        <input type="range" id="width" min="0" max="240" step="1" value="15">
+      </div>
+      <div class="row" id="distRow" hidden>
+        <label for="dist">Spaltabstand (Mitte–Mitte) <output id="distOut"></output></label>
+        <input type="range" id="dist" min="10" max="200" step="1" value="80">
+      </div>
+      <p class="hint" id="ratioHint"></p>
+    </div>
+
+    <div class="panel group">
+      <h2>Darstellung</h2>
+      <label class="check"><input type="checkbox" id="huy"> <span>Huygens-Elementarwellen einzeichnen (Wellenberge)</span></label>
+      <label class="check disabled" id="maxLbl"><input type="checkbox" id="maxima" disabled> <span>Richtungen der Maxima einzeichnen (sin α = m·λ/d)</span></label>
+      <label class="check"><input type="checkbox" id="sides" checked> <span>Seitenränder absorbierend (sonst reflektierende Wannenwand)</span></label>
+      <div class="row">
+        <label for="contrast">Kontrast <output id="contrastOut"></output></label>
+        <input type="range" id="contrast" min="0.5" max="6" step="0.1" value="1.6">
+      </div>
+    </div>
+
+    <div class="panel group">
+      <h2>Simulation</h2>
+      <div class="row">
+        <label for="speed">Tempo <output id="speedOut"></output></label>
+        <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+      </div>
+      <div class="btnrow">
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Wanne beruhigen</button>
+      </div>
+      <p class="hint">Leertaste: Generator ein/aus · P: Pause</p>
+    </div>
+
+    <div class="panel">
+      <details>
+        <summary>Physik und Modell</summary>
+        <p><b>Wanne:</b> 3.6 m × 2.4 m, Wassertiefe h = 1.0 cm, Wellenamplitude 2 mm.</p>
+        <p><b>Wasser:</b> g = 9.81 m/s², ρ = 998 kg/m³, Oberflächenspannung σ = 0.0728 N/m.</p>
+        <p><b>Dispersionsrelation:</b> ω² = (g·k + σ·k³/ρ)·tanh(k·h). Daraus folgen λ und c für die eingestellte Frequenz. Bei 1 Hz ist λ ≈ 31 cm, also etwa 12 Wellen auf der ganzen Länge.</p>
+        <p><b>Rechnung:</b> Die Wasseroberfläche wird mit der 2D-Wellengleichung auf einem Gitter von 1.2 cm berechnet, mit der Phasengeschwindigkeit c aus der Dispersionsrelation.</p>
+        <p><b>Ränder:</b> Rechts liegt ein idealer Absorber (eine sogenannte PML-Schicht). Wellen, die das Hindernis nach links zurückwirft, laufen durch den Generator hindurch und werden dahinter ebenfalls geschluckt. So bleibt das Bild frei von stehenden Wellen.</p>
+      </details>
+    </div>
+  </aside>
+</main>
+<footer>Simulation erstellt mit Claude · Prompt: F. Meier</footer>
+
+<script>
+"use strict";
+// ======================= CORE-BEGIN (Physik & Simulation) =======================
+const PHYS = { g: 9.81, rho: 998, sigma: 0.0728, h: 0.010 };
+
+// Wellenzahl k aus der Dispersionsrelation  ω² = (g k + σ k³/ρ) tanh(k h)
+function waveNumber(f) {
+  const { g, rho, sigma, h } = PHYS;
+  const w = 2 * Math.PI * f;
+  let k = w / Math.sqrt(g * h);
+  for (let i = 0; i < 60; i++) {
+    const t = Math.tanh(k * h);
+    const A = g * k + (sigma / rho) * k * k * k;
+    const F = A * t - w * w;
+    const dF = (g + 3 * (sigma / rho) * k * k) * t + A * h * (1 - t * t);
+    const dk = F / dF;
+    k -= dk;
+    if (k <= 0) k = 1e-3;
+    if (Math.abs(dk) < 1e-12 * k) break;
+  }
+  return k;
+}
+
+class Tank {
+  constructor() {
+    this.dx = 0.012;            // Gitterabstand [m]
+    this.nxv = 300;             // sichtbare Zellen in x (3.6 m)
+    this.nyv = 200;             // sichtbare Zellen in y (2.4 m)
+    this.pl = 60;               // Absorber links (hinter dem Generator)
+    this.pr = 80;               // Absorber rechts
+    this.py = 60;               // Absorber oben/unten
+    this.nx = this.pl + this.nxv + this.pr;
+    this.ny = this.nyv + 2 * this.py;
+    const N = this.nx * this.ny;
+    this.u = new Float32Array(N);
+    this.up = new Float32Array(N);
+    this.un = new Float32Array(N);
+    this.p1 = new Float32Array(N);
+    this.p2 = new Float32Array(N);
+    this.wall = new Uint8Array(N);
+    this.dt = 0.015;            // Zeitschritt [s]
+    this.A = 0.002;             // Amplitude [m]
+    this.xs = this.pl;          // Spalte des Generators
+    this.xb = this.pl + this.nxv / 2;   // Hindernis: Spalten xb-1 und xb
+    this.mode = "none";
+    this.slitW = 0.15; this.slitD = 0.80;
+    this.absorbSides = true;
+    this.genOn = true; this.env = 0; this.phase = 0; this.ue = 0; this.t = 0;
+    this.Tramp = 1.0;
+    this.crests = [];           // zurückgelegte Strecken der Wellenberge (für Huygens-Overlay)
+    this.buildProfiles();
+    this.setFrequency(1.0);
+    this.buildWalls();
+  }
+
+  buildProfiles() {
+    const { nx, ny, pl, pr, py, nxv, nyv, dx } = this;
+    const cRef = 0.32, lnR = 12;
+    const zL = 3 * cRef * lnR / (2 * pl * dx);
+    const zR = 3 * cRef * lnR / (2 * pr * dx);
+    const zY = 3 * cRef * lnR / (2 * py * dx);
+    this.zx = new Float32Array(nx);
+    this.zy = new Float32Array(ny);
+    for (let x = 0; x < nx; x++) {
+      if (x < pl) { const d = (pl - x) / pl; this.zx[x] = zL * d * d; }
+      else if (x >= pl + nxv) { const d = (x - (pl + nxv) + 1) / pr; this.zx[x] = zR * d * d; }
+    }
+    for (let y = 0; y < ny; y++) {
+      if (y < py) { const d = (py - y) / py; this.zy[y] = zY * d * d; }
+      else if (y >= py + nyv) { const d = (y - (py + nyv) + 1) / py; this.zy[y] = zY * d * d; }
+    }
+  }
+
+  setFrequency(f) {
+    this.f = f;
+    this.k = waveNumber(f);
+    this.lambda = 2 * Math.PI / this.k;
+    this.c = 2 * Math.PI * f / this.k;
+    // numerische Wellenzahl des Gitters (für exakt passende Overlays)
+    const w = 2 * Math.PI * f;
+    const s = (this.dx / (this.c * this.dt)) * Math.sin(w * this.dt / 2);
+    this.kNum = (2 / this.dx) * Math.asin(Math.min(1, s));
+    this.vNum = w / this.kNum;
+  }
+
+  openings() {   // Öffnungen im Hindernis als [y0, y1) in sichtbaren Zellen
+    const { nyv, dx } = this;
+    const res = [];
+    const add = (yc, w) => {
+      let y0 = Math.round(yc - w / 2), y1 = y0 + w;
+      y0 = Math.max(0, y0); y1 = Math.min(nyv, y1);
+      if (y1 > y0) res.push([y0, y1]);
+    };
+    if (this.mode === "single") add(nyv / 2, Math.round(this.slitW / dx));
+    if (this.mode === "double") {
+      const w = Math.round(this.slitW / dx), d = this.slitD / dx;
+      add(nyv / 2 - d / 2, w); add(nyv / 2 + d / 2, w);
+    }
+    return res;
+  }
+
+  buildWalls() {
+    const { nx, ny, py, nyv, xb, wall } = this;
+    wall.fill(0);
+    if (!this.absorbSides) {
+      for (let x = 0; x < nx; x++) { wall[(py - 1) * nx + x] = 1; wall[(py + nyv) * nx + x] = 1; }
+    }
+    if (this.mode !== "none") {
+      for (let y = 0; y < ny; y++) { wall[y * nx + xb - 1] = 1; wall[y * nx + xb] = 1; }
+      for (const [y0, y1] of this.openings())
+        for (let y = y0; y < y1; y++) { wall[(py + y) * nx + xb - 1] = 0; wall[(py + y) * nx + xb] = 0; }
+    }
+    for (let i = 0; i < wall.length; i++)
+      if (wall[i]) { this.u[i] = 0; this.up[i] = 0; this.un[i] = 0; this.p1[i] = 0; this.p2[i] = 0; }
+  }
+
+  setGenerator(on) {
+    if (on && !this.genOn && this.env === 0) { this.phase = 0; this.ue = 0; }
+    this.genOn = on;
+  }
+
+  reset() {
+    this.u.fill(0); this.up.fill(0); this.un.fill(0); this.p1.fill(0); this.p2.fill(0);
+    this.env = 0; this.phase = 0; this.ue = 0; this.t = 0; this.crests = [];
+  }
+
+  step() {
+    const { nx, ny, dt, dx, wall: W, u, up, un, p1, p2, zx, zy } = this;
+    const c2 = this.c * this.c, dt2 = dt * dt;
+    const inv6 = 1 / (6 * dx * dx), i2dx = 1 / (2 * dx);
+
+    for (let y = 1; y < ny - 1; y++) {
+      const z2 = zy[y];
+      const row = y * nx;
+      for (let x = 1; x < nx - 1; x++) {
+        const i = row + x;
+        if (W[i]) { un[i] = 0; continue; }
+        const uc = u[i];
+        const e = W[i + 1] ? uc : u[i + 1];
+        const w = W[i - 1] ? uc : u[i - 1];
+        const n = W[i - nx] ? uc : u[i - nx];
+        const s = W[i + nx] ? uc : u[i + nx];
+        // Diagonalnachbarn: an Wänden gespiegelt (Neumann-Randbedingung)
+        const ne = W[i - nx + 1] ? (W[i - nx] ? (W[i + 1] ? uc : e) : (W[i + 1] ? n : uc)) : u[i - nx + 1];
+        const nw = W[i - nx - 1] ? (W[i - nx] ? (W[i - 1] ? uc : w) : (W[i - 1] ? n : uc)) : u[i - nx - 1];
+        const se = W[i + nx + 1] ? (W[i + nx] ? (W[i + 1] ? uc : e) : (W[i + 1] ? s : uc)) : u[i + nx + 1];
+        const sw = W[i + nx - 1] ? (W[i + nx] ? (W[i - 1] ? uc : w) : (W[i - 1] ? s : uc)) : u[i + nx - 1];
+        const lap = (4 * (e + w + n + s) + (ne + nw + se + sw) - 20 * uc) * inv6;
+        const z1 = zx[x];
+        if (z1 > 0 || z2 > 0) {
+          const rhs = c2 * lap + (p1[i + 1] - p1[i - 1]) * i2dx + (p2[i + nx] - p2[i - nx]) * i2dx - z1 * z2 * uc;
+          const g = (z1 + z2) * dt * 0.5;
+          un[i] = (2 * uc - (1 - g) * up[i] + dt2 * rhs) / (1 + g);
+        } else {
+          un[i] = 2 * uc - up[i] + dt2 * c2 * lap;
+        }
+      }
+    }
+
+    // Generator: weiche Linienquelle, erzeugt eine ebene Welle mit Amplitude A
+    const w = 2 * Math.PI * this.f;
+    const prevPhase = this.phase;
+    if (this.genOn) this.env = Math.min(1, this.env + dt / this.Tramp);
+    else this.env = Math.max(0, this.env - dt / this.Tramp);
+    this.phase += w * dt;
+    const env = this.env * this.env * (3 - 2 * this.env);
+    const ueNew = env * Math.sin(this.phase);
+    const inc = (2 * this.c * dt / dx) * this.A * (ueNew - this.ue);
+    this.ue = ueNew;
+    if (this.env > 0 || inc !== 0) {
+      const y0 = this.absorbSides ? 1 : this.py, y1 = this.absorbSides ? ny - 1 : this.py + this.nyv;
+      // in den seitlichen PML-Schichten braucht die Quelle einen Zusatzterm z·∫F, damit die ebene Welle ungestört bleibt
+      const extra = (2 * this.c * dt * dt / dx) * this.A * this.ue;
+      for (let y = y0; y < y1; y++) { const i = y * nx + this.xs; if (!W[i]) un[i] += inc + zy[y] * extra; }
+    }
+
+    // Hilfsfelder der PML-Absorber
+    for (let y = 1; y < ny - 1; y++) {
+      const z2 = zy[y];
+      const row = y * nx;
+      for (let x = 1; x < nx - 1; x++) {
+        const z1 = zx[x];
+        if (z1 === 0 && z2 === 0) { if (x === this.pl) x = this.pl + this.nxv - 1; continue; }
+        const i = row + x;
+        if (W[i]) continue;
+        // Mittelwert der Zeitschritte n und n+1 (zeitlich zentriert)
+        const uc = un[i] + u[i];
+        const ux = 0.5 * ((W[i + 1] ? uc : un[i + 1] + u[i + 1]) - (W[i - 1] ? uc : un[i - 1] + u[i - 1])) * i2dx;
+        const uy = 0.5 * ((W[i + nx] ? uc : un[i + nx] + u[i + nx]) - (W[i - nx] ? uc : un[i - nx] + u[i - nx])) * i2dx;
+        const a1 = (z1 + 0.02) * dt * 0.5, a2 = (z2 + 0.02) * dt * 0.5;
+        p1[i] = (p1[i] * (1 - a1) + dt * c2 * (z2 - z1) * ux) / (1 + a1);
+        p2[i] = (p2[i] * (1 - a2) + dt * c2 * (z1 - z2) * uy) / (1 + a2);
+      }
+    }
+
+    this.up = u; this.u = un; this.un = up;
+    this.t += dt;
+
+    // Wellenberge verfolgen (Phase π/2 + 2πn am Generator)
+    const off = Math.PI / 2, P = 2 * Math.PI;
+    if (Math.floor((this.phase - off) / P) > Math.floor((prevPhase - off) / P) && this.env > 0.5) {
+      const s = (((this.phase - off) % P) + P) % P / this.kNum;
+      this.crests.push(s);
+    }
+    const ds = this.vNum * dt, maxS = (this.xb - this.xs) * dx + 4.5;
+    for (let j = 0; j < this.crests.length; j++) this.crests[j] += ds;
+    while (this.crests.length && this.crests[0] > maxS) this.crests.shift();
+  }
+
+  // Auslenkung in sichtbaren Koordinaten
+  at(xv, yv) { return this.u[(this.py + yv) * this.nx + this.pl + xv]; }
+  isWall(xv, yv) { return this.wall[(this.py + yv) * this.nx + this.pl + xv] === 1; }
+}
+// ======================= CORE-END =======================
+
+// ======================= Darstellung =======================
+const tank = new Tank();
+const topC = document.getElementById("top"), ctxT = topC.getContext("2d");
+const sideC = document.getElementById("side"), side = sideC.getContext("2d");
+const S = 3;                         // Pixel pro Zelle
+const X0 = 50, Y0 = 20;              // Lage der Wasserfläche im Canvas
+const WW = tank.nxv * S, WH = tank.nyv * S;
+const PXM = S / tank.dx;             // Pixel pro Meter
+const off = document.createElement("canvas");
+off.width = tank.nxv; off.height = tank.nyv;
+const offCtx = off.getContext("2d");
+const img = offCtx.createImageData(tank.nxv, tank.nyv);
+
+// Farbskala: Wellental dunkel, Wellenberg hell
+const LUT = new Uint8ClampedArray(512 * 3);
+(function () {
+  const stops = [[0, [6, 26, 66]], [0.5, [28, 96, 168]], [1, [215, 242, 255]]];
+  for (let i = 0; i < 512; i++) {
+    const t = i / 511;
+    let a = stops[0], b = stops[1];
+    if (t > 0.5) { a = stops[1]; b = stops[2]; }
+    const q = (t - a[0]) / (b[0] - a[0]);
+    for (let c = 0; c < 3; c++) LUT[i * 3 + c] = a[1][c] + (b[1][c] - a[1][c]) * q;
+  }
+})();
+
+let contrast = 1.6, cutRow = tank.nyv / 2, showHuy = false, showMax = false;
+
+function hatch(ctx, x, y, w, h, color, bg) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = bg; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+  for (let k = -h; k < w + h; k += 8) { ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + k - h, y + h); ctx.stroke(); }
+  ctx.restore();
+}
+
+function barrierX() { return X0 + (tank.xb - tank.pl) * S; }   // Mitte des Hindernisses (Pixel)
+
+function drawTop() {
+  const { nxv, nyv } = tank;
+  const d = img.data, g = contrast / tank.A;
+  let p = 0;
+  for (let y = 0; y < nyv; y++) {
+    const row = (tank.py + y) * tank.nx + tank.pl;
+    for (let x = 0; x < nxv; x++) {
+      const i = row + x;
+      if (tank.wall[i]) { d[p++] = 120; d[p++] = 126; d[p++] = 134; d[p++] = 255; continue; }
+      const v = Math.tanh(tank.u[i] * g);
+      const li = Math.round((v + 1) * 255.5) * 3;
+      d[p++] = LUT[li]; d[p++] = LUT[li + 1]; d[p++] = LUT[li + 2]; d[p++] = 255;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+
+  ctxT.fillStyle = "#ffffff"; ctxT.fillRect(0, 0, topC.width, topC.height);
+  ctxT.imageSmoothingEnabled = true;
+  ctxT.drawImage(off, X0, Y0, WW, WH);
+
+  // Ränder oben/unten
+  if (tank.absorbSides) {
+    hatch(ctxT, X0, Y0 - 12, WW, 12, "#9fb3c8", "#e9eff5");
+    hatch(ctxT, X0, Y0 + WH, WW, 12, "#9fb3c8", "#e9eff5");
+  } else {
+    ctxT.fillStyle = "#6b7280";
+    ctxT.fillRect(X0 - 6, Y0 - 8, WW + 12, 8); ctxT.fillRect(X0 - 6, Y0 + WH, WW + 12, 8);
+  }
+  // Absorber rechts
+  hatch(ctxT, X0 + WW, Y0 - 12, 40, WH + 24, "#9fb3c8", "#e9eff5");
+  ctxT.save(); ctxT.translate(X0 + WW + 24, Y0 + WH / 2); ctxT.rotate(Math.PI / 2);
+  ctxT.fillStyle = "#4a5a6c"; ctxT.font = "600 18px system-ui, sans-serif"; ctxT.textAlign = "center";
+  ctxT.fillText("idealer Absorber", 0, 0); ctxT.restore();
+
+  // Generator links
+  const gx = X0 - 26 + tank.ue * 5;
+  ctxT.fillStyle = tank.genOn ? "#e8590c" : "#adb5bd";
+  roundRect(ctxT, gx, Y0 - 4, 18, WH + 8, 5); ctxT.fill();
+  ctxT.save(); ctxT.translate(gx + 9, Y0 + WH / 2); ctxT.rotate(-Math.PI / 2);
+  ctxT.fillStyle = "#fff"; ctxT.font = "600 18px system-ui, sans-serif"; ctxT.textAlign = "center"; ctxT.textBaseline = "middle";
+  ctxT.fillText("Wellengenerator", 0, 0); ctxT.restore();
+
+  // Hindernis deutlicher zeichnen
+  if (tank.mode !== "none") {
+    const bx = barrierX();
+    ctxT.fillStyle = "#3f4650";
+    let y = 0;
+    while (y < nyv) {
+      if (tank.isWall(150, y)) {
+        let y2 = y; while (y2 < nyv && tank.isWall(150, y2)) y2++;
+        ctxT.fillRect(bx - 5, Y0 + y * S, 10, (y2 - y) * S);
+        y = y2;
+      } else y++;
+    }
+  }
+
+  if (showHuy) drawHuygens();
+  if (showMax && tank.mode === "double") drawMaxima();
+
+  // Schnittlinie
+  const cy = Y0 + (cutRow + 0.5) * S;
+  ctxT.save();
+  ctxT.strokeStyle = "rgba(255,212,59,0.95)"; ctxT.lineWidth = 2; ctxT.setLineDash([10, 7]);
+  ctxT.beginPath(); ctxT.moveTo(X0, cy); ctxT.lineTo(X0 + WW, cy); ctxT.stroke();
+  ctxT.setLineDash([]); ctxT.fillStyle = "rgba(255,212,59,0.95)";
+  ctxT.beginPath(); ctxT.moveTo(X0 + WW - 2, cy); ctxT.lineTo(X0 + WW + 10, cy - 7); ctxT.lineTo(X0 + WW + 10, cy + 7); ctxT.fill();
+  ctxT.restore();
+
+  // Massstab und Zeit
+  const sbx = X0 + 16, sby = Y0 + WH - 18, sbl = 0.5 * PXM;
+  ctxT.fillStyle = "rgba(0,0,0,0.45)"; roundRect(ctxT, sbx - 8, sby - 28, sbl + 16, 38, 6); ctxT.fill();
+  ctxT.strokeStyle = "#fff"; ctxT.lineWidth = 3;
+  ctxT.beginPath(); ctxT.moveTo(sbx, sby); ctxT.lineTo(sbx + sbl, sby); ctxT.stroke();
+  ctxT.lineWidth = 2; ctxT.beginPath(); ctxT.moveTo(sbx, sby - 5); ctxT.lineTo(sbx, sby + 5); ctxT.moveTo(sbx + sbl, sby - 5); ctxT.lineTo(sbx + sbl, sby + 5); ctxT.stroke();
+  ctxT.fillStyle = "#fff"; ctxT.font = "600 18px system-ui, sans-serif"; ctxT.textAlign = "center";
+  ctxT.fillText("50 cm", sbx + sbl / 2, sby - 8);
+  ctxT.textAlign = "right"; ctxT.fillStyle = "rgba(0,0,0,0.45)"; roundRect(ctxT, X0 + WW - 128, Y0 + 8, 120, 30, 6); ctxT.fill();
+  ctxT.fillStyle = "#fff"; ctxT.fillText("t = " + tank.t.toFixed(1) + " s", X0 + WW - 18, Y0 + 29);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawHuygens() {
+  const lam = 2 * Math.PI / tank.kNum;
+  const xsm = (tank.xs - tank.pl + 0.5) * tank.dx;
+  const xbm = (tank.xb - tank.pl) * tank.dx;
+  const D = xbm - xsm;
+  const bx = barrierX();
+  ctxT.save();
+  ctxT.beginPath(); ctxT.rect(X0, Y0, WW, WH); ctxT.clip();
+  // ebene Wellenfronten (Wellenberge) vor dem Hindernis
+  ctxT.strokeStyle = "rgba(255,255,255,0.75)"; ctxT.lineWidth = 1.5;
+  const limit = tank.mode === "none" ? 99 : D;
+  for (const s of tank.crests) {
+    if (s < limit) { const x = X0 + (xsm + s) * PXM; if (x <= X0 + WW) { ctxT.beginPath(); ctxT.moveTo(x, Y0); ctxT.lineTo(x, Y0 + WH); ctxT.stroke(); } }
+  }
+  if (tank.mode !== "none") {
+    // Elementarwellen aus den Öffnungen
+    ctxT.beginPath(); ctxT.rect(bx + 5, Y0, X0 + WW - bx, WH); ctxT.clip();
+    const pts = [];
+    for (const [y0, y1] of tank.openings()) {
+      const w = (y1 - y0) * tank.dx;
+      const n = Math.max(1, Math.min(15, Math.round(w / (0.4 * lam))));
+      for (let j = 0; j < n; j++) pts.push(y0 * tank.dx + (j + 0.5) * w / n);
+    }
+    ctxT.strokeStyle = "rgba(255,255,255,0.5)"; ctxT.lineWidth = 1.2;
+    for (const s of tank.crests) {
+      const r = s - D;
+      if (r <= 0) continue;
+      for (const ym of pts) { ctxT.beginPath(); ctxT.arc(bx, Y0 + ym * PXM, r * PXM, -Math.PI / 2, Math.PI / 2); ctxT.stroke(); }
+    }
+    ctxT.fillStyle = "#ffd43b";
+    for (const ym of pts) { ctxT.beginPath(); ctxT.arc(bx, Y0 + ym * PXM, 3.5, 0, 2 * Math.PI); ctxT.fill(); }
+  }
+  ctxT.restore();
+}
+
+function drawMaxima() {
+  const lam = 2 * Math.PI / tank.kNum, d = tank.slitD;
+  const bx = barrierX(), by = Y0 + WH / 2;
+  ctxT.save();
+  ctxT.beginPath(); ctxT.rect(bx, Y0, X0 + WW - bx, WH); ctxT.clip();
+  ctxT.strokeStyle = "rgba(255,146,43,0.95)"; ctxT.lineWidth = 2; ctxT.setLineDash([8, 6]);
+  ctxT.font = "600 18px system-ui, sans-serif"; ctxT.fillStyle = "#ffa94d";
+  const M = Math.floor(d / lam);
+  for (let m = -M; m <= M; m++) {
+    const sa = m * lam / d; if (Math.abs(sa) >= 1) continue;
+    const a = Math.asin(sa), L = 2000;
+    ctxT.beginPath(); ctxT.moveTo(bx, by); ctxT.lineTo(bx + L * Math.cos(a), by + L * Math.sin(a)); ctxT.stroke();
+    // Beschriftung am rechten Rand oder am oberen/unteren Rand
+    let tx = X0 + WW - 30, ty = by + (tx - bx) * Math.tan(a);
+    if (ty < Y0 + 16 || ty > Y0 + WH - 8) { ty = sa < 0 ? Y0 + 18 : Y0 + WH - 10; tx = bx + (ty - by) / Math.tan(a); }
+    ctxT.fillText("m=" + m, tx - 16, ty - 6);
+  }
+  ctxT.restore();
+}
+
+// Seitenansicht
+const SY0 = 95, SBOT = 205;                    // Ruhelage der Oberfläche, Wannenboden
+const VS = (SBOT - SY0) / PHYS.h;              // Pixel pro Meter vertikal
+document.getElementById("exagInfo").textContent = "(Höhe " + Math.round(VS / PXM) + "-fach überhöht, Tiefe 1 cm)";
+
+function drawSide() {
+  const W = sideC.width, H = sideC.height, nxv = tank.nxv;
+  side.fillStyle = "#ffffff"; side.fillRect(0, 0, W, H);
+  // Luft
+  const sky = side.createLinearGradient(0, 0, 0, SY0);
+  sky.addColorStop(0, "#f7fbff"); sky.addColorStop(1, "#e7f1fb");
+  side.fillStyle = sky; side.fillRect(X0, 10, WW, SBOT - 10);
+  // Ruhelage
+  side.strokeStyle = "#b7c4d3"; side.setLineDash([4, 5]); side.lineWidth = 1;
+  side.beginPath(); side.moveTo(X0, SY0); side.lineTo(X0 + WW, SY0); side.stroke(); side.setLineDash([]);
+  // Wasser
+  const ys = new Float32Array(nxv);
+  let last = 0;
+  for (let x = 0; x < nxv; x++) {
+    if (!tank.isWall(x, cutRow)) last = tank.at(x, cutRow);
+    ys[x] = Math.max(14, SY0 - last * VS);
+  }
+  side.beginPath(); side.moveTo(X0, SBOT);
+  for (let x = 0; x < nxv; x++) side.lineTo(X0 + (x + 0.5) * S, ys[x]);
+  side.lineTo(X0 + WW, ys[nxv - 1]); side.lineTo(X0 + WW, SBOT); side.closePath();
+  const wg = side.createLinearGradient(0, SY0 - 40, 0, SBOT);
+  wg.addColorStop(0, "#4dabf7"); wg.addColorStop(1, "#1c5fa8");
+  side.fillStyle = wg; side.fill();
+  side.strokeStyle = "#0b3d78"; side.lineWidth = 2;
+  side.beginPath();
+  for (let x = 0; x < nxv; x++) { const px = X0 + (x + 0.5) * S; x ? side.lineTo(px, ys[x]) : side.moveTo(px, ys[x]); }
+  side.stroke();
+  // Boden
+  side.fillStyle = "#d9c9a3"; side.fillRect(X0 - 40, SBOT, WW + 80, 8);
+  // Hindernis
+  if (tank.mode !== "none") {
+    const bx = barrierX();
+    if (tank.isWall(150, cutRow)) {
+      side.fillStyle = "#3f4650"; side.fillRect(bx - 5, 28, 10, SBOT - 28);
+    } else {
+      side.strokeStyle = "#3f4650"; side.setLineDash([4, 4]); side.lineWidth = 1.5;
+      side.strokeRect(bx - 5, 28, 10, SBOT - 28); side.setLineDash([]);
+      side.fillStyle = "#3f4650"; side.font = "16px system-ui, sans-serif"; side.textAlign = "center";
+      side.fillText("Öffnung", bx, 22);
+    }
+  }
+  // Generator
+  const gx = X0 - 26 + tank.ue * 5;
+  side.fillStyle = tank.genOn ? "#e8590c" : "#adb5bd";
+  roundRect(side, gx, SY0 - 45 - tank.ue * 0, 18, SBOT - SY0 + 45, 4); side.fill();
+  // Absorber
+  hatch(side, X0 + WW, SY0 - 30, 40, SBOT - SY0 + 30, "#9fb3c8", "#e9eff5");
+  // Achse
+  side.fillStyle = "#5d6b7c"; side.font = "16px system-ui, sans-serif"; side.textAlign = "center";
+  side.strokeStyle = "#5d6b7c"; side.lineWidth = 1;
+  for (let m = 0; m <= 3.6 + 1e-9; m += 0.5) {
+    const px = X0 + m * PXM;
+    side.beginPath(); side.moveTo(px, SBOT + 8); side.lineTo(px, SBOT + 14); side.stroke();
+    side.fillText(m.toFixed(1).replace(".0", "") + " m", px, SBOT + 32);
+  }
+}
+
+// ======================= Bedienung =======================
+const $ = id => document.getElementById(id);
+const fmt = (v, d) => v.toFixed(d);
+const store = { single: { w: 15 }, double: { w: 8, d: 80 } };
+
+function updateReadouts() {
+  $("freqOut").textContent = fmt(tank.f, 2) + " Hz";
+  $("lamOut").textContent = fmt(tank.lambda * 100, 1) + " cm";
+  $("cOut").textContent = fmt(tank.c * 100, 1) + " cm/s";
+  $("TOut").textContent = fmt(1 / tank.f, 2) + " s";
+  $("nOut").textContent = fmt(3.6 / tank.lambda, 1);
+  $("cutInfo").textContent = "Schnittlinie bei y = " + fmt((cutRow + 0.5) * tank.dx * 100, 0) + " cm";
+  const hint = $("ratioHint");
+  if (tank.mode === "single") hint.textContent = "Spaltbreite / Wellenlänge = " + fmt(tank.slitW / tank.lambda, 2);
+  else if (tank.mode === "double") hint.textContent = "Spaltabstand / Wellenlänge = " + fmt(tank.slitD / tank.lambda, 2) + " · Spaltbreite / Wellenlänge = " + fmt(tank.slitW / tank.lambda, 2);
+  else hint.textContent = "";
+}
+
+function updateWidthOut() {
+  const v = +$("width").value;
+  let t = v + " cm";
+  if (tank.mode === "single" && v === 0) t = "geschlossen";
+  if (tank.mode === "single" && v >= 240) t = "ganz offen";
+  if (tank.mode === "double" && v === 0) t = "geschlossen";
+  $("widthOut").textContent = t;
+  $("distOut").textContent = $("dist").value + " cm";
+}
+
+function setMode(m) {
+  tank.mode = m;
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+  $("widthRow").hidden = m === "none";
+  $("distRow").hidden = m !== "double";
+  const wEl = $("width");
+  if (m === "single") { wEl.max = 240; wEl.value = store.single.w; $("widthLabel").textContent = "Spaltbreite"; }
+  if (m === "double") { wEl.max = 60; wEl.value = store.double.w; $("dist").value = store.double.d; $("widthLabel").textContent = "Breite je Spalt"; }
+  tank.slitW = +wEl.value / 100;
+  tank.slitD = +$("dist").value / 100;
+  const dbl = m === "double";
+  $("maxima").disabled = !dbl; $("maxLbl").classList.toggle("disabled", !dbl);
+  tank.buildWalls(); updateWidthOut(); updateReadouts();
+}
+
+document.querySelectorAll("#modeSeg button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+$("width").addEventListener("input", e => {
+  const v = +e.target.value;
+  if (tank.mode === "single") store.single.w = v; else store.double.w = v;
+  tank.slitW = v / 100; tank.buildWalls(); updateWidthOut(); updateReadouts();
+});
+$("dist").addEventListener("input", e => {
+  store.double.d = +e.target.value; tank.slitD = store.double.d / 100;
+  tank.buildWalls(); updateWidthOut(); updateReadouts();
+});
+$("freq").addEventListener("input", e => { tank.setFrequency(+e.target.value); updateReadouts(); });
+
+function setGen(on) {
+  tank.setGenerator(on);
+  const b = $("genBtn");
+  b.textContent = on ? "Generator ausschalten" : "Generator einschalten";
+  b.classList.toggle("off", !on);
+}
+$("genBtn").addEventListener("click", () => setGen(!tank.genOn));
+
+let paused = false, speed = 1;
+function setPause(p) { paused = p; $("pauseBtn").textContent = p ? "Weiter" : "Pause"; }
+$("pauseBtn").addEventListener("click", () => setPause(!paused));
+$("resetBtn").addEventListener("click", () => tank.reset());
+$("speed").addEventListener("input", e => { speed = +e.target.value; $("speedOut").textContent = fmt(speed, 1) + "×"; });
+$("contrast").addEventListener("input", e => { contrast = +e.target.value; $("contrastOut").textContent = fmt(contrast, 1); });
+$("huy").addEventListener("change", e => showHuy = e.target.checked);
+$("maxima").addEventListener("change", e => showMax = e.target.checked);
+$("sides").addEventListener("change", e => { tank.absorbSides = e.target.checked; tank.buildWalls(); });
+
+function setCutFromEvent(e) {
+  const r = topC.getBoundingClientRect();
+  const cy = (e.clientY - r.top) * topC.height / r.height;
+  cutRow = Math.max(0, Math.min(tank.nyv - 1, Math.floor((cy - Y0) / S)));
+  updateReadouts();
+}
+topC.addEventListener("pointerdown", e => { topC.setPointerCapture(e.pointerId); setCutFromEvent(e); });
+topC.addEventListener("pointermove", e => { if (e.buttons) setCutFromEvent(e); });
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type !== "range" && e.target.type !== "checkbox") return;
+  if (e.code === "Space") { e.preventDefault(); setGen(!tank.genOn); }
+  if (e.key === "p" || e.key === "P") setPause(!paused);
+});
+
+// ======================= Hauptschleife =======================
+let lastT = performance.now(), acc = 0;
+function frame(now) {
+  const real = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!paused) {
+    acc += real * speed;
+    let n = 0;
+    while (acc >= tank.dt && n < 14) { tank.step(); acc -= tank.dt; n++; }
+    if (n === 14) acc = 0;
+  }
+  drawTop(); drawSide();
+  requestAnimationFrame(frame);
+}
+
+$("speedOut").textContent = "1.0×"; $("contrastOut").textContent = "1.6";
+setMode("none"); setGen(true); updateReadouts();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

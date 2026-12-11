@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mischung Wasser und Eis – Wärme-Temperatur-Diagramm</title>
+<style>
+  :root{
+    --warm:#d62828; --cold:#1d4ed8; --ink:#1f2937; --muted:#6b7280;
+    --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(420px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  svg{display:block;width:100%;height:auto}
+  .warm{color:var(--warm)} .cold{color:var(--cold)}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:4px;font-variant-numeric:tabular-nums}
+  th,td{padding:3px 6px;text-align:right;border-bottom:1px solid #eee}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  #status{margin-top:6px;min-height:3.2em;font-size:1rem}
+  #status .line{margin:2px 0}
+  #status .f{color:var(--muted);margin-left:.4em}
+  .controls{grid-column:1/-1;display:grid;gap:14px;
+            grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .group h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:4px 0 10px}
+  .row input[type=range]{grid-column:1/-1;grid-row:2;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%;accent-color:#374151}
+  input:disabled{opacity:.45}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  details{margin-top:8px;color:var(--ink)}
+  summary{cursor:pointer;color:var(--muted);font-weight:600}
+  .note{font-size:.85rem;color:var(--muted)}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mischung von Wasser und Eis – Wärme-Temperatur-Diagramm</h1>
+  <div class="sub">Die Wärme fliesst mit konstanter Leistung P vom wärmeren zum kälteren Körper, bis beide dieselbe Temperatur haben.</div>
+</header>
+
+<main>
+  <section class="card">
+    <svg id="scene" viewBox="0 88 420 304" aria-label="Gefäss mit Wasser und Eis"></svg>
+    <table>
+      <thead><tr><th></th><th>T</th><th>fest</th><th>flüssig</th></tr></thead>
+      <tbody>
+        <tr><td class="warm"><b>Wasser</b> (warm)</td><td id="r_tw"></td><td id="r_wf"></td><td id="r_wl"></td></tr>
+        <tr><td class="cold"><b>Eis</b> (kalt)</td><td id="r_ti"></td><td id="r_is"></td><td id="r_il"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <svg id="diagram" viewBox="0 0 820 515" aria-label="Wärme-Temperatur-Diagramm"></svg>
+    <div id="status"></div>
+  </section>
+
+  <section class="controls">
+    <div class="card group">
+      <h3 class="warm">Wasser (warm)</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="mw" min="0" max="100" step="1" value="60"><output id="mw_o"></output></label>
+      <label class="row"><span>Temperatur T</span><input type="range" id="tw" min="0" max="100" step="1" value="50"><output id="tw_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3 class="cold">Eis (kalt)</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="mi" min="0" max="100" step="1" value="30"><output id="mi_o"></output></label>
+      <label class="row"><span>Temperatur T</span><input type="range" id="ti" min="-50" max="0" step="1" value="-20"><output id="ti_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3>Wärmefluss</h3>
+      <label class="row"><span>Leistung P</span><input type="range" id="pw" min="10" max="2000" step="10" value="500"><output id="pw_o"></output></label>
+      <label class="row"><span>Zeitraffer</span>
+        <select id="speed">
+          <option value="0.25">¼ ×</option><option value="0.5">½ ×</option>
+          <option value="1" selected>1 ×</option><option value="2">2 ×</option>
+          <option value="5">5 ×</option><option value="10">10 ×</option>
+          <option value="50">50 ×</option>
+        </select><span></span></label>
+      <details>
+        <summary>Fortgeschritten: Gefäss</summary>
+        <label class="row"><span>Wasserwert m<sub>G</sub></span><input type="range" id="ww" min="0" max="100" step="1" value="0"><output id="ww_o"></output></label>
+        <div class="note">Das Gefäss verhält sich wie zusätzliche Wassermasse m<sub>G</sub>: C<sub>G</sub> = m<sub>G</sub>·c<sub>Wasser</sub>. Es hat zu Beginn die Temperatur des Wassers und gehört zum warmen Körper.</div>
+      </details>
+    </div>
+    <div class="card group">
+      <h3>Simulation</h3>
+      <div class="buttons">
+        <button id="b_start" class="primary">Start</button>
+        <button id="b_pause">Pause</button>
+        <button id="b_reset">Zurücksetzen</button>
+      </div>
+      <label><input type="checkbox" id="pred"> Endzustand vorher anzeigen (Vorhersage)</label>
+      <div class="note" style="margin-top:6px">Leertaste: Start / Pause</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Stoffwerte: c<sub>Wasser</sub> = 4180 J/(kg·K), c<sub>Eis</sub> = 2100 J/(kg·K), L<sub>f</sub> = 334 kJ/kg, Normaldruck.
+  Modell: Temperatur in jedem Körper homogen, konstante Leistung, keine Wärmeverluste an die Umgebung.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+const C_W = 4180, C_I = 2100, LF = 334000;
+const $ = id => document.getElementById(id);
+const P = {};
+const S = { phase: 'idle', Q: 0, t: 0, last: null };
+
+/* ---------- Physik ----------
+   Zustand jedes Körpers über seinen Wärmeinhalt H (Bezug: Eis bei 0 °C = 0 J).
+   H < 0       : fest, T = H / (m c_Eis + C_G)
+   0 ≤ H ≤ mL  : Phasenübergang bei 0 °C
+   H > mL      : flüssig, T = (H − mL) / (m c_Wasser + C_G)                       */
+function Tof(H, m, Cx) {
+  if (m <= 0 && Cx <= 0) return NaN;
+  if (H < 0) return H / (m * C_I + Cx);
+  if (H <= m * LF) return 0;
+  return (H - m * LF) / (m * C_W + Cx);
+}
+function liqFrac(H, m) { return m <= 0 ? 0 : Math.min(1, Math.max(0, H / (m * LF))); }
+const Tw = q => Tof(P.Hw0 - q, P.mw, P.Cx);
+const Ti = q => Tof(P.Hi0 + q, P.mi, 0);
+
+function solveQend() {
+  const d = q => Tw(q) - Ti(q), eps = 1e-9;
+  if (d(0) <= eps) return 0;
+  let lo = 0, hi = 1;
+  while (d(hi) > eps) hi *= 2;
+  for (let k = 0; k < 200; k++) { const mid = (lo + hi) / 2; if (d(mid) > eps) lo = mid; else hi = mid; }
+  return hi;
+}
+
+function readParams() {
+  P.mw = +$('mw').value / 1000; P.tw = +$('tw').value;
+  P.mi = +$('mi').value / 1000; P.ti = +$('ti').value;
+  P.pow = +$('pw').value;       P.ww = +$('ww').value / 1000;
+  P.Cx = P.ww * C_W;
+  P.Hw0 = P.mw * LF + (P.mw * C_W + P.Cx) * P.tw;
+  P.Hi0 = P.mi * C_I * P.ti;
+  P.valid = P.mw > 0 && P.mi > 0;
+  P.Qend = P.valid ? solveQend() : 0;
+}
+
+/* Kurvenpunkte (exakt, mit Knickstellen) von q = 0 bis qmax */
+function curvePts(H0, sign, m, Cx, qmax) {
+  const qs = [0];
+  for (const Hk of [0, m * LF]) { const q = (Hk - H0) / sign; if (q > 1e-9 && q < qmax - 1e-9) qs.push(q); }
+  if (qmax > 0) qs.push(qmax);
+  qs.sort((a, b) => a - b);
+  return qs.map(q => [q, Tof(H0 + sign * q, m, Cx)]);
+}
+const warmPts = q => curvePts(P.Hw0, -1, P.mw, P.Cx, q);
+const coldPts = q => curvePts(P.Hi0, +1, P.mi, 0, q);
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 0) {
+  if (!isFinite(x)) return '–';
+  let s = Math.abs(x).toFixed(d);
+  let [i, f] = s.split('.');
+  if (i.length > 3) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  const neg = x < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + i + (f ? ',' + f : '');
+}
+
+/* ---------- Farben ---------- */
+const STOPS = [[-50,[23,37,84]],[-25,[30,64,175]],[0,[59,130,246]],[15,[6,182,212]],
+               [35,[34,197,94]],[60,[234,179,8]],[80,[249,115,22]],[100,[220,38,38]]];
+function rgbOf(T) {
+  if (!isFinite(T)) return [200,200,200];
+  if (T <= STOPS[0][0]) return STOPS[0][1];
+  for (let k = 1; k < STOPS.length; k++) {
+    if (T <= STOPS[k][0]) {
+      const [t0,c0] = STOPS[k-1], [t1,c1] = STOPS[k], a = (T - t0) / (t1 - t0);
+      return c0.map((v,j) => Math.round(v + a * (c1[j] - v)));
+    }
+  }
+  return STOPS[STOPS.length-1][1];
+}
+const tempColor = T => `rgb(${rgbOf(T).join(',')})`;
+const iceColor  = T => `rgb(${rgbOf(T).map(v => Math.round(v + 0.6 * (255 - v))).join(',')})`;
+
+/* ---------- aktueller Zustand ---------- */
+function current() {
+  const Q = S.Q, Hw = P.Hw0 - Q, Hi = P.Hi0 + Q;
+  const lfw = liqFrac(Hw, P.mw), lfi = liqFrac(Hi, P.mi);
+  const mwg = P.mw * 1000, mig = P.mi * 1000;
+  return { Q, Hw, Hi, tw: Tof(Hw, P.mw, P.Cx), ti: Tof(Hi, P.mi, 0),
+           wl: mwg * lfw, wf: mwg * (1 - lfw), il: mig * lfi, is: mig * (1 - lfi) };
+}
+
+/* ---------- Gefäss ---------- */
+function thermo(x, T, label, color, side) {
+  const yOf = t => 305 - (t + 50) / 150 * 170;
+  let s = `<text x="${x}" y="108" text-anchor="middle" font-size="15" font-weight="700" fill="${color}">${label}</text>`;
+  s += `<rect x="${x-6}" y="120" width="12" height="205" rx="6" fill="#fff" stroke="#374151" stroke-width="1.5"/>`;
+  if (isFinite(T)) {
+    const y = yOf(Math.max(-50, Math.min(100, T)));
+    s += `<rect x="${x-3}" y="${y}" width="6" height="${332 - y}" fill="${tempColor(T)}"/>`;
+  }
+  s += `<circle cx="${x}" cy="334" r="12" fill="${isFinite(T) ? tempColor(T) : '#ddd'}" stroke="#374151" stroke-width="1.5"/>`;
+  for (const t of [-50, 0, 50, 100]) {
+    const y = yOf(t), dx = side < 0 ? -1 : 1;
+    s += `<line x1="${x + dx*6}" x2="${x + dx*12}" y1="${y}" y2="${y}" stroke="#374151" stroke-width="${t===0?2:1}"/>`;
+    s += `<text x="${x + dx*15}" y="${y + 4}" font-size="11" fill="#6b7280" text-anchor="${side<0?'end':'start'}">${fmt(t)}</text>`;
+  }
+  s += `<text x="${x}" y="366" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2937">${isFinite(T) ? fmt(T,1) + ' °C' : '–'}</text>`;
+  return s;
+}
+
+function renderScene(c) {
+  const xL = 115, xR = 305, yT = 110, yB = 340, W = xR - xL;
+  const pxPerG = 0.85;          // Füllhöhe pro Gramm (2D-Fläche ∝ Masse)
+  const areaPerG = pxPerG * W;  // px² pro Gramm Wasser
+  const M = (P.mw + P.mi) * 1000;
+  const wl = yB - M * pxPerG;   // Wasserlinie (schwimmendes Eis verdrängt seine eigene Masse)
+  const vesselPath = `M ${xL} ${yT} L ${xL} ${yB-14} Q ${xL} ${yB} ${xL+14} ${yB} L ${xR-14} ${yB} Q ${xR} ${yB} ${xR} ${yB-14} L ${xR} ${yT} Z`;
+
+  let s = `<defs>
+    <clipPath id="vclip"><path d="${vesselPath}"/></clipPath>
+    <clipPath id="lclip"><rect x="${xL}" y="${wl}" width="${W}" height="${Math.max(0, yB - wl)}"/></clipPath>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="2.2" opacity=".75"/></pattern>
+  </defs>`;
+  s += `<g clip-path="url(#vclip)">`;
+
+  // flüssiges Wasser (warmer Körper)
+  if (c.wl > 0.05)
+    s += `<rect x="${xL}" y="${wl}" width="${W}" height="${yB - wl}" fill="${tempColor(c.tw)}" opacity=".55"/>`;
+
+  // Schmelzwasser-Blase um den Eisblock
+  const side = c.is > 0.01 ? Math.sqrt(c.is * areaPerG / 0.917) : 0;
+  let bTop = wl - 0.083 * side, bBot = bTop + side;
+  if (bBot > yB - 2) { bBot = yB - 2; bTop = bBot - side; }
+  if (c.il > 0.05) {
+    const area = c.il * areaPerG + side * side;
+    const b = Math.sqrt(area / (Math.PI * 1.45)), a = 1.45 * b;
+    let cy = wl + Math.max(0.42 * side, 0.8 * b);
+    if (cy + b > yB - 3) cy = Math.max(wl, yB - 3 - b);
+    const merged = S.phase === 'done' && Math.abs(c.tw - c.ti) < 0.05 && c.is < 0.01;
+    s += `<g clip-path="url(#lclip)"><ellipse cx="${(xL+xR)/2}" cy="${cy}" rx="${Math.min(a, W/2 - 3)}" ry="${b}"
+           fill="${tempColor(c.ti)}" opacity="${merged ? 0.55 : 0.85}"
+           stroke="${merged ? 'none' : '#1e3a8a'}" stroke-width="1.3" stroke-dasharray="5 4"/></g>`;
+  }
+
+  // gefrorenes Wasser: Eisschicht an der Oberfläche
+  if (c.wf > 0.05) {
+    const tc = c.wf * pxPerG / 0.917;
+    const y0 = wl - 0.083 * tc;
+    s += `<rect x="${xL}" y="${y0}" width="${W}" height="${tc}" fill="${iceColor(c.tw)}" stroke="#334155" stroke-width="1.2"/>`;
+    s += `<rect x="${xL}" y="${y0}" width="${W}" height="${tc}" fill="url(#hatch)"/>`;
+  }
+
+  // Eisblock
+  if (side > 0) {
+    const x0 = (xL + xR) / 2 - side / 2;
+    s += `<rect x="${x0}" y="${bTop}" width="${side}" height="${side}" rx="3" fill="${iceColor(c.ti)}" stroke="#1e3a8a" stroke-width="1.6"/>`;
+    s += `<rect x="${x0}" y="${bTop}" width="${side}" height="${side}" rx="3" fill="url(#hatch)"/>`;
+  }
+  s += `</g>`;
+
+  // Wasseroberfläche und Gefäss
+  if (M > 0) s += `<line x1="${xL}" x2="${xR}" y1="${wl}" y2="${wl}" stroke="#1f2937" stroke-width="1.2" opacity=".6"/>`;
+  s += `<path d="M ${xL-12} ${yT-4} L ${xL} ${yT+4} L ${xL} ${yB-14} Q ${xL} ${yB} ${xL+14} ${yB} L ${xR-14} ${yB} Q ${xR} ${yB} ${xR} ${yB-14} L ${xR} ${yT+4} L ${xR+12} ${yT-4}"
+        fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+  s += thermo(45, c.tw, 'Wasser', 'var(--warm)', -1);
+  s += thermo(375, c.ti, 'Eis', 'var(--cold)', +1);
+
+  const cap = P.ww > 0 ? `Gefäss: Wasserwert ${fmt(P.ww*1000)} g (C = ${fmt(P.Cx,1)} J/K)` : 'Gefäss ideal (keine Wärmekapazität)';
+  s += `<text x="210" y="385" text-anchor="middle" font-size="13" fill="#6b7280">${cap}</text>`;
+  $('scene').innerHTML = s;
+}
+
+/* ---------- Diagramm ---------- */
+function niceAxis(raw) {
+  const rough = raw / 6, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st >= rough);
+  return { max: Math.ceil(raw / step) * step, step };
+}
+
+function renderDiagram(c) {
+  const L = 84, R = 795, T0 = 60, B = 455, yMin = -60, yMax = 110;
+  const ax = niceAxis(P.Qend > 0 ? P.Qend * 1.12 : 1000);
+  const xs = q => L + q / ax.max * (R - L);
+  const ys = t => B - (t - yMin) / (yMax - yMin) * (B - T0);
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1)).join(' ');
+  let s = '';
+
+  // Raster
+  for (let t = yMin; t <= yMax; t += 10) {
+    const y = ys(t);
+    s += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="${t % 20 === 0 ? '#dcdcdc' : '#efefef'}"/>`;
+    if (t % 20 === 0 && t <= 100) s += `<text x="${L-8}" y="${y+5}" text-anchor="end" font-size="15" fill="#374151">${fmt(t)}</text>`;
+  }
+  for (let q = 0; q <= ax.max + 1e-9; q += ax.step) {
+    const x = xs(q);
+    s += `<line x1="${x}" x2="${x}" y1="${T0}" y2="${B}" stroke="#e5e5e5"/>`;
+    s += `<text x="${x}" y="${B+22}" text-anchor="middle" font-size="15" fill="#374151">${fmt(q)}</text>`;
+  }
+  s += `<line x1="${L}" x2="${R}" y1="${ys(0)}" y2="${ys(0)}" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="6 4"/>`;
+  s += `<rect x="${L}" y="${T0}" width="${R-L}" height="${B-T0}" fill="none" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<text x="${R}" y="${B+46}" text-anchor="end" font-size="16" fill="#1f2937">Wärme Q [J]</text>`;
+  s += `<text transform="translate(24 ${(T0+B)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#1f2937">Temperatur T [°C]</text>`;
+
+  // Kopfzeile: Zähler + Legende
+  s += `<text x="${L}" y="34" font-size="24" font-weight="700" fill="#1f2937">Q = ${fmt(S.Q)} J</text>`;
+  s += `<text x="${L+250}" y="34" font-size="18" fill="#374151">t = ${fmt(S.t,1)} s</text>`;
+  s += `<line x1="${R-250}" x2="${R-224}" y1="20" y2="20" stroke="var(--warm)" stroke-width="4"/><text x="${R-218}" y="25" font-size="14" fill="#1f2937">Wasser (gibt Wärme ab)</text>`;
+  s += `<line x1="${R-250}" x2="${R-224}" y1="42" y2="42" stroke="var(--cold)" stroke-width="4"/><text x="${R-218}" y="47" font-size="14" fill="#1f2937">Eis (nimmt Wärme auf)</text>`;
+
+  if (P.valid) {
+    if ($('pred').checked && P.Qend > 0) {
+      s += `<path d="${path(warmPts(P.Qend))}" fill="none" stroke="var(--warm)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+      s += `<path d="${path(coldPts(P.Qend))}" fill="none" stroke="var(--cold)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+    }
+    if (S.Q > 0) {
+      const wp = warmPts(S.Q), cp = coldPts(S.Q);
+      s += `<path d="${path(wp)}" fill="none" stroke="var(--warm)" stroke-width="4" stroke-linejoin="round"/>`;
+      s += `<path d="${path(cp)}" fill="none" stroke="var(--cold)" stroke-width="4" stroke-linejoin="round"/>`;
+      const plateau = (pts, text, dy, col) => {
+        for (let i = 0; i + 1 < pts.length; i++) {
+          if (Math.abs(pts[i][1]) < 1e-9 && Math.abs(pts[i+1][1]) < 1e-9) {
+            const x0 = xs(pts[i][0]), x1 = xs(pts[i+1][0]);
+            if (x1 - x0 > 70) s += `<text x="${(x0+x1)/2}" y="${ys(0)+dy}" text-anchor="middle" font-size="14" font-style="italic" fill="${col}">${text}</text>`;
+          }
+        }
+      };
+      plateau(cp, 'Eis schmilzt', 20, 'var(--cold)');
+      plateau(wp, 'Wasser gefriert', -9, 'var(--warm)');
+    }
+    // aktuelle Punkte
+    const x = xs(S.Q), yw = ys(c.tw), yi = ys(c.ti);
+    const leftSide = x > R - 120, anchor = leftSide ? 'end' : 'start', lx = leftSide ? x - 12 : x + 12;
+    if (S.phase === 'done' && Math.abs(c.tw - c.ti) < 0.05) {
+      s += `<circle cx="${x}" cy="${yw}" r="9" fill="#fff" stroke="#1f2937" stroke-width="2"/>`;
+      s += `<circle cx="${x}" cy="${yw}" r="5" fill="#7c3aed"/>`;
+      s += `<text x="${lx}" y="${yw-14}" text-anchor="${anchor}" font-size="17" font-weight="700" fill="#1f2937">T<tspan font-size="12" dy="4">M</tspan><tspan dy="-4"> = ${fmt(c.tw,1)} °C</tspan></text>`;
+    } else {
+      if (Math.abs(yw - yi) > 1) s += `<line x1="${x}" x2="${x}" y1="${yw}" y2="${yi}" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+      s += `<circle cx="${x}" cy="${yw}" r="8" fill="var(--warm)" stroke="#fff" stroke-width="2"/>`;
+      s += `<circle cx="${x}" cy="${yi}" r="8" fill="var(--cold)" stroke="#fff" stroke-width="2"/>`;
+      s += `<text x="${lx}" y="${yw-12}" text-anchor="${anchor}" font-size="16" font-weight="700" fill="var(--warm)">${fmt(c.tw,1)} °C</text>`;
+      s += `<text x="${lx}" y="${yi+24}" text-anchor="${anchor}" font-size="16" font-weight="700" fill="var(--cold)">${fmt(c.ti,1)} °C</text>`;
+    }
+  }
+  $('diagram').innerHTML = s;
+}
+
+/* ---------- Status & Tabelle ---------- */
+function bodyText(which, c) {
+  if (which === 'w') {
+    const m = P.mw * LF;
+    if (c.Hw > m) return ['Wasser kühlt ab', 'ΔQ = m·c<sub>Wasser</sub>·ΔT'];
+    if (c.Hw > 0) return ['Wasser gefriert bei 0 °C', 'ΔQ = m·L<sub>f</sub>'];
+    return ['gefrorenes Wasser kühlt ab', 'ΔQ = m·c<sub>Eis</sub>·ΔT'];
+  } else {
+    const m = P.mi * LF;
+    if (c.Hi < 0) return ['Eis erwärmt sich', 'ΔQ = m·c<sub>Eis</sub>·ΔT'];
+    if (c.Hi < m) return ['Eis schmilzt bei 0 °C', 'ΔQ = m·L<sub>f</sub>'];
+    return ['Schmelzwasser erwärmt sich', 'ΔQ = m·c<sub>Wasser</sub>·ΔT'];
+  }
+}
+
+function renderStatus(c) {
+  const st = $('status');
+  if (!P.valid) { st.innerHTML = '<div class="line">Bitte für Wasser <b>und</b> Eis je eine Masse grösser als 0 g wählen.</div>'; return; }
+  if (P.Qend === 0) { st.innerHTML = '<div class="line">Wasser und Eis haben bereits dieselbe Temperatur (0 °C) – es fliesst keine Wärme.</div>'; return; }
+  if (S.phase === 'idle') {
+    st.innerHTML = '<div class="line">Bereit. Mengen und Temperaturen einstellen, dann <b>Start</b> drücken.</div>'; return;
+  }
+  if (S.phase === 'done') {
+    let extra = '';
+    if (c.tw < -0.005) extra = ' Das ganze Wasser ist gefroren.';
+    else if (c.is > 0.05) extra = ` Es bleiben ${fmt(c.is,1)} g Eis übrig.`;
+    else if (c.wf > 0.05) extra = ` Dabei sind ${fmt(c.wf,1)} g Wasser gefroren.`;
+    else extra = ' Das ganze Eis ist geschmolzen.';
+    st.innerHTML = `<div class="line"><b>Gleichgewicht erreicht:</b> Mischtemperatur T<sub>M</sub> = <b>${fmt(c.tw,1)} °C</b>.</div>
+      <div class="line">Übertragene Wärme Q = ${fmt(S.Q)} J in t = ${fmt(S.t,1)} s.${extra}</div>`;
+    return;
+  }
+  const w = bodyText('w', c), i = bodyText('i', c);
+  st.innerHTML = (S.phase === 'paused' ? '<div class="line"><b>Pausiert.</b></div>' : '') +
+    `<div class="line"><span class="warm"><b>Wasser:</b></span> ${w[0]}<span class="f">${w[1]}</span></div>
+     <div class="line"><span class="cold"><b>Eis:</b></span> ${i[0]}<span class="f">${i[1]}</span></div>`;
+}
+
+function renderTable(c) {
+  $('r_tw').textContent = P.mw > 0 ? fmt(c.tw,1) + ' °C' : '–';
+  $('r_ti').textContent = P.mi > 0 ? fmt(c.ti,1) + ' °C' : '–';
+  $('r_wf').textContent = fmt(c.wf,1) + ' g'; $('r_wl').textContent = fmt(c.wl,1) + ' g';
+  $('r_is').textContent = fmt(c.is,1) + ' g'; $('r_il').textContent = fmt(c.il,1) + ' g';
+}
+
+function renderOutputs() {
+  $('mw_o').textContent = fmt(+$('mw').value) + ' g';
+  $('tw_o').textContent = fmt(+$('tw').value) + ' °C';
+  $('mi_o').textContent = fmt(+$('mi').value) + ' g';
+  $('ti_o').textContent = fmt(+$('ti').value) + ' °C';
+  $('pw_o').textContent = fmt(+$('pw').value) + ' W';
+  $('ww_o').textContent = +$('ww').value === 0 ? 'ideal' : fmt(+$('ww').value) + ' g';
+}
+
+function updateButtons() {
+  const locked = S.phase === 'running' || S.phase === 'paused';
+  for (const id of ['mw','tw','mi','ti','pw','ww']) $(id).disabled = locked;
+  const canRun = P.valid && P.Qend > 0 && S.phase !== 'done';
+  $('b_start').disabled = !canRun || S.phase === 'running';
+  $('b_start').textContent = S.phase === 'paused' ? 'Weiter' : 'Start';
+  $('b_pause').disabled = S.phase !== 'running';
+  $('b_reset').disabled = S.phase === 'idle';
+}
+
+function renderAll() {
+  const c = current();
+  renderScene(c); renderDiagram(c); renderStatus(c); renderTable(c); updateButtons();
+}
+
+/* ---------- Ablauf ---------- */
+function loop(ts) {
+  if (S.phase !== 'running') return;
+  if (S.last === null) S.last = ts;
+  const dt = Math.min(0.1, (ts - S.last) / 1000);
+  S.last = ts;
+  S.t += dt * +$('speed').value;
+  S.Q = P.pow * S.t;
+  if (S.Q >= P.Qend) { S.Q = P.Qend; S.t = P.Qend / P.pow; S.phase = 'done'; }
+  renderAll();
+  if (S.phase === 'running') requestAnimationFrame(loop);
+}
+function start() {
+  if (!P.valid || P.Qend === 0 || S.phase === 'running' || S.phase === 'done') return;
+  S.phase = 'running'; S.last = null; updateButtons(); requestAnimationFrame(loop);
+}
+function pause() { if (S.phase === 'running') { S.phase = 'paused'; renderAll(); } }
+function reset() { S.phase = 'idle'; S.Q = 0; S.t = 0; readParams(); renderAll(); }
+
+$('b_start').addEventListener('click', start);
+$('b_pause').addEventListener('click', pause);
+$('b_reset').addEventListener('click', reset);
+$('pred').addEventListener('change', renderAll);
+for (const id of ['mw','tw','mi','ti','pw','ww']) {
+  $(id).addEventListener('input', () => { renderOutputs(); reset(); });
+}
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || ['BUTTON','SELECT','SUMMARY'].includes(e.target.tagName)) return;
+  e.preventDefault();
+  if (S.phase === 'running') pause(); else start();
+});
+
+renderOutputs(); readParams(); renderAll();
+</script>
+</body>
+</html>

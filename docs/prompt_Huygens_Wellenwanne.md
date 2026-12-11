@@ -1,7 +1,7 @@
 Für die Erstellung verwendeter Prompt
 =====================================
 
-```yy
+```
 Kannst Du mir für den Physikunterricht eine animierte Visualisierung des Huygenschen Prinzips erstellen? Ich stelle mir das so vor:
 
 HTML mit Javascript, eine einzige Datei

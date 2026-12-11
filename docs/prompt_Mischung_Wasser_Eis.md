@@ -1,5 +1,5 @@
-Verwenderter Prompt zuer Erzeugung der Simulation Mischung_Wasser_Eis.html
-==========================================================================
+Verwendeter Prompt zur Erzeugung der Simulation Mischung_Wasser_Eis.html
+========================================================================
 
 ```
 Ich möchte gerne meinen Physikschülern eine Visualisierung zu Mischungsrechnungen mit Phasenübergängen zeigen. Bitte noch nichts erstellen. Stelle alle nötigen Fragen vor Beginn.
@@ -33,40 +33,45 @@ Antwort von Claude mit Fragen:
 > A. Physik und Fälle
 > 
 > 1. Andere Ausgänge: Sollen auch die Fälle laufen, in denen nicht alles Eis schmilzt (Gleichgewicht bei 0 °C mit Resteis) oder in denen Wasser gefriert (viel sehr kaltes Eis, wenig Wasser nahe 0 °C)?
-> 1. Vorschlag: Alle Fälle werden unterstützt. Gefrierendes Wasser wird als hellere Eisschicht gezeichnet, die am Eisblock anwächst.
-> 1. Stoffwerte: Ich würde c_Wasser = 4180 J/(kg·K), c_Eis = 2100 J/(kg·K) und L_f = 334 kJ/kg nehmen. Oder sollen die Werte aus Eurer Formelsammlung übernommen werden?
-> 1. Gefäss: Ist das Gefäss ideal, also ohne eigene Wärmekapazität? Oder wünschst Du optional einen Wasserwert des Kalorimeters?
-> 1. Vorschlag: ideal.
-> 1. Grenzfälle: Was soll bei 0 g Eis oder 0 g Wasser passieren?
-> 1. Vorschlag: Start sperren und einen Hinweis anzeigen.
+>
+>    *Vorschlag:* Alle Fälle werden unterstützt. Gefrierendes Wasser wird als hellere Eisschicht gezeichnet, die am Eisblock anwächst.
+> 2. Stoffwerte: Ich würde c_Wasser = 4180 J/(kg·K), c_Eis = 2100 J/(kg·K) und L_f = 334 kJ/kg nehmen. Oder sollen die Werte aus Eurer Formelsammlung übernommen werden?
+> 3. Gefäss: Ist das Gefäss ideal, also ohne eigene Wärmekapazität? Oder wünschst Du optional einen Wasserwert des Kalorimeters?
+>
+>    *Vorschlag:* ideal.
+> 4. Grenzfälle: Was soll bei 0 g Eis oder 0 g Wasser passieren?
+>
+>    *Vorschlag:* Start sperren und einen Hinweis anzeigen.
 > 
 > B. Wärme-Temperatur-Diagramm (die wichtigste Frage)
 > 
-> 1. Achsen und Lage der Kurven: Welche Darstellung kennen Deine Schüler?
-> - (a) x-Achse = übertragene Energie Q ab 0 J. Beide Punkte starten bei Q = 0. Der warme Punkt fällt, der kalte steigt, und sie treffen sich bei Q_End.
-> - (b) Die kalte Kurve läuft von links nach rechts, die warme gespiegelt von rechts nach links. Beide treffen sich im Mischpunkt (klassische «Schnittpunkt»-Darstellung).
-> - (c) x-Achse = Wärmeinhalt relativ zu einem Bezugspunkt, z. B. Eis bei 0 °C = 0 J. Jeder Körper wandert auf seiner eigenen Geraden.
-> 1. Spur: Soll die zurückgelegte Kurve als Linie stehen bleiben, damit man die Schmelzplateaus sieht? Und soll man den Endzustand vorher einblenden können, oder bewusst nicht, damit die Schüler zuerst schätzen?
-> 1. Vorschlag: Die Spur bleibt stehen. Eine Checkbox «Vorhersage anzeigen» ist standardmässig aus.
+> 5. Achsen und Lage der Kurven: Welche Darstellung kennen Deine Schüler?
+>    - (a) x-Achse = übertragene Energie Q ab 0 J. Beide Punkte starten bei Q = 0. Der warme Punkt fällt, der kalte steigt, und sie treffen sich bei Q_End.
+>    - (b) Die kalte Kurve läuft von links nach rechts, die warme gespiegelt von rechts nach links. Beide treffen sich im Mischpunkt (klassische «Schnittpunkt»-Darstellung).
+>    - (c) x-Achse = Wärmeinhalt relativ zu einem Bezugspunkt, z. B. Eis bei 0 °C = 0 J. Jeder Körper wandert auf seiner eigenen Geraden.
+> 6. Spur: Soll die zurückgelegte Kurve als Linie stehen bleiben, damit man die Schmelzplateaus sieht? Und soll man den Endzustand vorher einblenden können, oder bewusst nicht, damit die Schüler zuerst schätzen?
+>
+>    *Vorschlag:* Die Spur bleibt stehen. Eine Checkbox «Vorhersage anzeigen» ist standardmässig aus.
 > 
 > C. Ablauf und Bedienung
 > 
-> 1. Leistung und Zeit: Soll die Leistung physikalisch in Watt eingestellt werden, mit einer mitlaufenden simulierten Zeit in Sekunden? Oder ist sie nur ein Geschwindigkeitsregler?
-> 1. Vorschlag: Leistung in W (z. B. 10 bis 2000 W) plus ein Zeitzähler. Die Animation läuft so schnell, dass ein Durchgang etwa 10 bis 30 s dauert.
-> 1. Knöpfe: Start, Pause, Zurücksetzen. Sind die Regler während der Simulation gesperrt? Braucht es einen Einzelschritt-Modus?
-> 1. Anzeigen: Reichen Temperaturen und Energiezähler? Oder sollen auch die aktuellen Massen (Eis, Schmelzwasser, Wasser) und eine Aufschlüsselung der Energie angezeigt werden (Eis erwärmen / schmelzen / Schmelzwasser erwärmen), eventuell mit den Formeln Q = c·m·ΔT und Q = L_f·m?
-> 1. Schmelzwasser: Soll die dunklere «Wasserblase» am Schluss mit dem übrigen Wasser verschmelzen, sobald die Temperaturen gleich sind? Und sollen kleine Thermometer im Gefäss gezeichnet werden?
+> 7. Leistung und Zeit: Soll die Leistung physikalisch in Watt eingestellt werden, mit einer mitlaufenden simulierten Zeit in Sekunden? Oder ist sie nur ein Geschwindigkeitsregler?
+>
+>    *Vorschlag:* Leistung in W (z. B. 10 bis 2000 W) plus ein Zeitzähler. Die Animation läuft so schnell, dass ein Durchgang etwa 10 bis 30 s dauert.
+> 8. Knöpfe: Start, Pause, Zurücksetzen. Sind die Regler während der Simulation gesperrt? Braucht es einen Einzelschritt-Modus?
+> 9. Anzeigen: Reichen Temperaturen und Energiezähler? Oder sollen auch die aktuellen Massen (Eis, Schmelzwasser, Wasser) und eine Aufschlüsselung der Energie angezeigt werden (Eis erwärmen / schmelzen / Schmelzwasser erwärmen), eventuell mit den Formeln Q = c·m·ΔT und Q = L_f·m?
+> 10. Schmelzwasser: Soll die dunklere «Wasserblase» am Schluss mit dem übrigen Wasser verschmelzen, sobald die Temperaturen gleich sind? Und sollen kleine Thermometer im Gefäss gezeichnet werden?
 > 
 > D. Einsatz und Gestaltung
 > 
-> 1. Wofür ist es gedacht: Für den Beamer, dann mit grosser Schrift und hellem Hintergrund? Oder arbeiten die Schüler selbst damit am Laptop oder Tablet?
-> 1. Stufe: Für welche Stufe ist es gedacht (z. B. Gymnasium, 2. Physikjahr)? Davon hängt ab, wie viel Formel-Detail sinnvoll ist.
-> 1. Lieferform: Möchtest Du nur die HTML-Datei zum Herunterladen? Oder zusätzlich einen veröffentlichten Link, den Du den Schülern schicken kannst? Soll es sich auch per iframe in Deinen Blog einbetten lassen?
-> 1. Sprache: Deutsch mit Schweizer Schreibweise (ss statt ß) und Komma als Dezimaltrennzeichen. Passt das?
+> 11. Wofür ist es gedacht: Für den Beamer, dann mit grosser Schrift und hellem Hintergrund? Oder arbeiten die Schüler selbst damit am Laptop oder Tablet?
+> 12. Stufe: Für welche Stufe ist es gedacht (z. B. Gymnasium, 2. Physikjahr)? Davon hängt ab, wie viel Formel-Detail sinnvoll ist.
+> 13. Lieferform: Möchtest Du nur die HTML-Datei zum Herunterladen? Oder zusätzlich einen veröffentlichten Link, den Du den Schülern schicken kannst? Soll es sich auch per iframe in Deinen Blog einbetten lassen?
+> 14. Sprache: Deutsch mit Schweizer Schreibweise (ss statt ß) und Komma als Dezimaltrennzeichen. Passt das?
 > 
 > Sobald Du geantwortet hast, baue ich die Seite.
 
-Antworten meinersweits:
+Antworten meinerseits:
 
 ```
 1: Ja, alle Fälle. Ich habe diesen einen Fall gewählt um den Vorgang zu beschreiben.

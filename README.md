@@ -28,6 +28,6 @@ Hintergrund
 
 Das sind für mich kleine Experimente in der Nutzung von LLM zur Erzeugung von Unterrichtsmaterialien. Ich setze diese bei mir ein, teilweise im Unterricht oder in Hausaufgaben, wo die Schülerinnen und Schüler diese HTML-Seiten erhalten und damit Aufgaben lösen bzw. Sachverhalte sich aneignen sollen.
 
-Feedback ist erwünscht. frank.meierATedu.zh.ch (AT durch '@' ersetzen)
+Feedback ist erwünscht: frank.meierATedu.zh.ch (AT durch '@' ersetzen)
 
 

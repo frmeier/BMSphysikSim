@@ -1,18 +1,18 @@
-Sammlung von Physiksimulationen für dein Einsatz im Physikunterricht an einer BMS
+Sammlung von Physiksimulationen für den Einsatz im Physikunterricht an einer BMS
 =================================================================================
 
-Dieses Repository enthält eine Auswahl von Simulationen, die ich mit Claude.ai von Anthropic erstellt habe. Evetuell sind sie für andere auch nützlich.
+Dieses Repository enthält eine Auswahl von Simulationen, die ich mit Claude.ai von Anthropic erstellt habe. Eventuell sind sie für andere auch nützlich.
 
-Die Simulationen sind in HTML und JavaScript verfasst, alles in einer Datei.
+Die Simulationen sind in HTML und JavaScript verfasst, alles in einer Datei. Ein Klick auf den Namen öffnet die Simulation direkt im Browser. Alternativ kann man die HTML-Datei herunterladen und lokal öffnen, eine Internetverbindung ist dafür nicht nötig.
 
 Simulationen
 ------------
 
-* [Mischung Eis-Wasser](Mischung_Wasser_Eis.html)
+* [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) ([Quelltext](Mischung_Wasser_Eis.html))
 
-  Simuliert die Mischung von Eis in Wasser. Stark idealisiert: Der Wärmestrom ist konstant. Während eine Simulation läuft, wird die Situation stlisiert dargestellt und in einem Wärme-Temperaturediagramm die Temperaturen der beiden Phasen angezeigt, immer als homogen angenommen. Sobald aus dem Eis flüssiges Wasser entsteht wird dieses als eine Blase angezeigt. Als Erweiterung kann ein Wasserwert für das Gefäss eingestellt werden.
+  Simuliert die Mischung von Eis in Wasser. Stark idealisiert: Der Wärmestrom ist konstant. Während eine Simulation läuft, wird die Situation stilisiert dargestellt und in einem Wärme-Temperatur-Diagramm die Temperaturen der beiden Phasen angezeigt, immer als homogen angenommen. Sobald aus dem Eis flüssiges Wasser entsteht wird dieses als eine Blase angezeigt. Als Erweiterung kann ein Wasserwert für das Gefäss eingestellt werden.
 
-* [Huygenssches Prinzip in einer Wellenwanne](Huygens_Wellenwanne.html)
+* [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
 
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
 
@@ -31,3 +31,7 @@ Das sind für mich kleine Experimente in der Nutzung von LLM zur Erzeugung von U
 Feedback ist erwünscht: frank.meierATedu.zh.ch (AT durch '@' ersetzen)
 
 
+Lizenz
+------
+
+MIT-Lizenz, siehe [LICENSE](LICENSE). Die Simulationen dürfen frei verwendet, angepasst und weitergegeben werden.

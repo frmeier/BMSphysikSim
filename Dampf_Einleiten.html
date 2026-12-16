@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erhitzen mit Dampf – Dampf in eine Flüssigkeit einleiten</title>
+<style>
+  :root{
+    --warm:#d62828; --cold:#1d4ed8; --cond:#0f766e; --ink:#1f2937; --muted:#6b7280;
+    --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(420px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  svg{display:block;width:100%;height:auto}
+  #scene{max-width:560px;margin:0 auto}
+  .warm{color:var(--warm)} .cold{color:var(--cold)} .cond{color:var(--cond)}
+  table{border-collapse:collapse;width:100%;font-size:.95rem;margin-top:6px;font-variant-numeric:tabular-nums}
+  th,td{padding:3px 6px;text-align:right;border-bottom:1px solid #eee}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  td.f{text-align:left;color:var(--muted);white-space:nowrap}
+  td{white-space:nowrap} td:first-child{white-space:normal}
+  .etab{font-size:.88rem}
+  tr.sum td{border-top:2px solid #9ca3af;font-weight:700}
+  h4{margin:12px 0 0;font-size:.95rem;color:var(--muted)}
+  #status{margin-top:6px;min-height:3.2em;font-size:1rem}
+  #status .line{margin:2px 0}
+  #status .f{color:var(--muted);margin-left:.4em}
+  .controls{grid-column:1/-1;display:grid;gap:14px;
+            grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .group h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:4px 0 10px}
+  .row input[type=range]{grid-column:1/-1;grid-row:2;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .cfield{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+  .cfield input{width:6.5em;font:inherit;padding:3px 6px;border:1px solid #9ca3af;border-radius:6px;text-align:right}
+  .cfield input.bad{border-color:var(--warm);background:#fff1f1}
+  input[type=range]{width:100%;accent-color:#374151}
+  input:disabled,select:disabled{opacity:.45}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  .note{font-size:.85rem;color:var(--muted)}
+  label.chk{display:block;margin:4px 0}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Erhitzen mit Dampf – Wasserdampf in eine Flüssigkeit einleiten</h1>
+  <div class="sub">Dampf von 100 °C strömt in die kalte Flüssigkeit, kondensiert dort und gibt seine Kondensationswärme ab.</div>
+</header>
+
+<main>
+  <section class="card">
+    <svg id="scene" viewBox="0 20 420 370" aria-label="Gefäss mit Flüssigkeit und Dampfrohr"></svg>
+    <table>
+      <thead><tr><th></th><th>Masse</th></tr></thead>
+      <tbody>
+        <tr><td class="cold">Flüssigkeit (Anfang)</td><td id="r_m"></td></tr>
+        <tr><td class="cond">Kondensat m<sub>K</sub></td><td id="r_mk"></td></tr>
+        <tr><td><b>Gesamt im Gefäss</b></td><td id="r_tot"></td></tr>
+        <tr id="row_esc"><td>Dampf entwichen (ungenutzt)</td><td id="r_esc"></td></tr>
+      </tbody>
+    </table>
+    <h4>Energiebilanz</h4>
+    <table class="etab">
+      <thead><tr><th>Wärme</th><th style="text-align:left">Formel</th><th>Wert</th><th>Anteil</th></tr></thead>
+      <tbody>
+        <tr><td class="warm">Kondensation</td><td class="f">Q = m<sub>K</sub>·L<sub>v</sub></td><td id="q_k"></td><td id="p_k"></td></tr>
+        <tr><td class="warm">Abkühlung des Kondensats</td><td class="f">Q = m<sub>K</sub>·c<sub>W</sub>·(100 °C − T)</td><td id="q_a"></td><td id="p_a"></td></tr>
+        <tr class="sum"><td class="cold">Flüssigkeit nimmt auf</td><td class="f">Q = m·c·(T − T<sub>0</sub>)</td><td id="q_f"></td><td id="p_f"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <svg id="diagram" viewBox="0 0 820 620" aria-label="Temperatur und Kondensatmasse über der Zeit"></svg>
+    <div id="status"></div>
+  </section>
+
+  <section class="controls">
+    <div class="card group">
+      <h3 class="cold">Flüssigkeit</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="m" min="50" max="500" step="10" value="200"><output id="m_o"></output></label>
+      <label class="row"><span>Anfangstemperatur T<sub>0</sub></span><input type="range" id="t0" min="0" max="90" step="1" value="5"><output id="t0_o"></output></label>
+      <div>Spezifische Wärmekapazität c</div>
+      <div class="cfield">
+        <input type="number" id="c" min="100" max="20000" step="1" value="4180" inputmode="numeric"> <span>J/(kg·K)</span>
+        <select id="cpreset">
+          <option value="4180">Wasser</option>
+          <option value="3900">Milch (ca.)</option>
+          <option value="">eigener Wert</option>
+        </select>
+      </div>
+    </div>
+    <div class="card group">
+      <h3 class="warm">Dampf (100 °C)</h3>
+      <label class="row"><span>Dampfrate</span><input type="range" id="rate" min="0.1" max="3" step="0.1" value="1"><output id="rate_o"></output></label>
+      <label class="row"><span>Zieltemperatur (Stopp)</span><input type="range" id="tz" min="10" max="100" step="1" value="100"><output id="tz_o"></output></label>
+      <label class="chk"><input type="checkbox" id="nostop"> Nicht stoppen (Dampf strömt weiter)</label>
+    </div>
+    <div class="card group">
+      <h3>Simulation</h3>
+      <div class="buttons">
+        <button id="b_start" class="primary">Start</button>
+        <button id="b_pause">Pause</button>
+        <button id="b_reset">Zurücksetzen</button>
+      </div>
+      <label class="row"><span>Zeitraffer</span>
+        <select id="speed">
+          <option value="auto" selected>automatisch</option>
+          <option value="0.25">¼ ×</option><option value="0.5">½ ×</option>
+          <option value="1">1 × (Echtzeit)</option><option value="2">2 ×</option>
+          <option value="5">5 ×</option><option value="10">10 ×</option>
+          <option value="50">50 ×</option>
+        </select></label>
+      <div class="note" id="speed_note"></div>
+      <label class="chk"><input type="checkbox" id="pred"> Verlauf vorher anzeigen (Vorhersage)</label>
+      <div class="note">Leertaste: Start / Pause</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Stoffwerte: c<sub>W</sub> = 4180 J/(kg·K) (Kondensat), L<sub>v</sub> = 2257 kJ/kg, Normaldruck.
+  Modell: Der Dampf kondensiert sofort und vollständig, solange die Flüssigkeit unter 100 °C ist; Temperatur im Gefäss homogen; Gefäss und Wärmeverluste vernachlässigt.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+const C_W = 4180, LV = 2257000;
+const $ = id => document.getElementById(id);
+const P = {};
+const S = { phase: 'idle', t: 0, stopAt: 100, last: null, bubbles: [], pops: [], spawnAcc: 0, raf: false };
+
+/* ---------- Physik ----------
+   Wärmeinhalt bezogen auf flüssiges Wasser bei 0 °C. Jedes Gramm Dampf bringt L_v + c_W·100 °C mit.
+   Solange T < 100 °C:  m_K = ṁ·t,  T = (m·c·T0 + ṁ·t·(L_v + c_W·100)) / (m·c + m_K·c_W)
+   Danach: T = 100 °C, m_K konstant, der übrige Dampf entweicht.                                        */
+function readParams() {
+  P.m = +$('m').value / 1000;
+  P.T0 = +$('t0').value;
+  P.c = parseFloat(String($('c').value).replace(',', '.'));
+  P.cOk = isFinite(P.c) && P.c >= 100 && P.c <= 20000;
+  P.rate = +$('rate').value / 1000;          // kg/s
+  P.Tz = +$('tz').value;
+  P.nostop = $('nostop').checked;
+  P.t100 = P.cOk ? P.m * P.c * (100 - P.T0) / (P.rate * LV) : 0;
+  P.targetOk = P.nostop || P.Tz > P.T0;
+  P.valid = P.cOk && P.targetOk;
+  P.planEnd = !P.valid ? 0 : (P.nostop ? P.t100 * 1.3 : tAtTemp(P.Tz));
+  $('c').classList.toggle('bad', !P.cOk);
+}
+function tAtTemp(Tz) {
+  if (Tz >= 100) return P.t100;
+  return P.m * P.c * (Tz - P.T0) / (P.rate * (LV + C_W * (100 - Tz)));
+}
+function stateAt(t) {
+  if (t <= P.t100) {
+    const mK = P.rate * t;
+    const T = (P.m * P.c * P.T0 + P.rate * t * (LV + 100 * C_W)) / (P.m * P.c + mK * C_W);
+    return { t, T: Math.min(100, T), mK, esc: 0 };
+  }
+  return { t, T: 100, mK: P.rate * P.t100, esc: P.rate * (t - P.t100) };
+}
+function stopTime() {
+  if (S.stopAt === Infinity) return Infinity;
+  return tAtTemp(S.stopAt);
+}
+function speedFactor() {
+  const v = $('speed').value;
+  if (v !== 'auto') return +v;
+  return Math.max(0.25, (P.planEnd || 1) / 15);  // ein Durchlauf dauert etwa 15 s
+}
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 0) {
+  if (!isFinite(x)) return '–';
+  let s = Math.abs(x).toFixed(d);
+  let [i, f] = s.split('.');
+  if (i.length > 3) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+  const neg = x < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + i + (f ? ',' + f : '');
+}
+function niceAxis(raw) {
+  const rough = raw / 6, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st >= rough);
+  return { max: Math.ceil(raw / step - 1e-9) * step, step };
+}
+
+/* ---------- Farben (wie Mischung Wasser–Eis) ---------- */
+const STOPS = [[-50,[23,37,84]],[-25,[30,64,175]],[0,[59,130,246]],[15,[6,182,212]],
+               [35,[34,197,94]],[60,[234,179,8]],[80,[249,115,22]],[100,[220,38,38]]];
+function rgbOf(T) {
+  if (T <= STOPS[0][0]) return STOPS[0][1];
+  for (let k = 1; k < STOPS.length; k++) {
+    if (T <= STOPS[k][0]) {
+      const [t0,c0] = STOPS[k-1], [t1,c1] = STOPS[k], a = (T - t0) / (t1 - t0);
+      return c0.map((v,j) => Math.round(v + a * (c1[j] - v)));
+    }
+  }
+  return STOPS[STOPS.length-1][1];
+}
+const tempColor = T => `rgb(${rgbOf(T).join(',')})`;
+
+/* ---------- Szene ---------- */
+const G = { xL: 120, xR: 310, yT: 95, yB: 360, xP: 175, pxPerG: 0.42 };
+G.yOut = G.yB - 12;
+
+function surfaceY(st) { return G.yB - (P.m * 1000 + st.mK * 1000) * G.pxPerG; }
+
+/* Bis zu welcher Höhe über der Rohröffnung ein Blase kommt, bevor sie ganz kondensiert ist */
+function shrinkLength(T, H) {
+  if (T >= 99.999) return Infinity;
+  const Lmin = 9;                                   // auch kalt sieht man kurz kleine Blasen
+  return Lmin + Math.max(0, H - Lmin) * Math.exp(-(100 - T) / 6);
+}
+
+function updateBubbles(dt, st, steaming) {
+  const yS = surfaceY(st), H = G.yOut - yS;
+  if (steaming) {
+    S.spawnAcc += dt * (5 + 9 * P.rate * 1000);
+    while (S.spawnAcc >= 1) {
+      S.spawnAcc -= 1;
+      const r0 = (3 + Math.random() * 3) * (0.8 + 0.15 * P.rate * 1000);
+      const side = Math.random() < 0.5 ? -1 : 1;           // links oder rechts am Rohr vorbei
+      S.bubbles.push({ h: Math.random() * 3, x0: G.xP + side * (6 + r0 + Math.random() * 7),
+                       r0, ph: Math.random() * 6.28, age: 0 });
+    }
+  }
+  const L = shrinkLength(st.T, H);
+  const keep = [];
+  for (const b of S.bubbles) {
+    b.age += dt;
+    b.h += (45 + 12 * b.r0) * dt;
+    if (b.h >= L) continue;                                  // vollständig kondensiert
+    b.r = L === Infinity ? b.r0 : b.r0 * Math.cbrt(Math.max(0, 1 - b.h / L));
+    if (b.h >= H - b.r) { S.pops.push({ x: b.x0, life: 0.35, r: b.r0 }); continue; }  // platzt an der Oberfläche
+    if (b.r < 0.4) continue;
+    keep.push(b);
+  }
+  S.bubbles = keep;
+  S.pops = S.pops.map(p => ({ ...p, life: p.life - dt })).filter(p => p.life > 0);
+}
+
+function thermo(x, T) {
+  const yOf = t => 330 - t / 100 * 190;
+  let s = `<text x="${x}" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="var(--cold)">Flüssigkeit</text>`;
+  s += `<rect x="${x-6}" y="128" width="12" height="215" rx="6" fill="#fff" stroke="#374151" stroke-width="1.5"/>`;
+  const y = yOf(Math.max(0, Math.min(100, T)));
+  s += `<rect x="${x-3}" y="${y}" width="6" height="${352 - y}" fill="${tempColor(T)}"/>`;
+  s += `<circle cx="${x}" cy="354" r="12" fill="${tempColor(T)}" stroke="#374151" stroke-width="1.5"/>`;
+  for (const t of [0, 50, 100]) {
+    const yy = yOf(t);
+    s += `<line x1="${x+6}" x2="${x+12}" y1="${yy}" y2="${yy}" stroke="#374151"/>`;
+    s += `<text x="${x+15}" y="${yy+4}" font-size="11" fill="#6b7280">${t}</text>`;
+  }
+  s += `<text x="${x}" y="385" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2937">${fmt(T,1)} °C</text>`;
+  return s;
+}
+
+function renderScene(st) {
+  const { xL, xR, yT, yB, xP, yOut } = G, W = xR - xL;
+  const yS = surfaceY(st);
+  const vesselPath = `M ${xL} ${yT} L ${xL} ${yB-14} Q ${xL} ${yB} ${xL+14} ${yB} L ${xR-14} ${yB} Q ${xR} ${yB} ${xR} ${yB-14} L ${xR} ${yT} Z`;
+  const steaming = S.phase === 'running';
+  let s = `<defs><clipPath id="vclip"><path d="${vesselPath}"/></clipPath>
+           <clipPath id="lclip"><rect x="${xL}" y="${yS}" width="${W}" height="${yB - yS}"/></clipPath></defs>`;
+  // Flüssigkeit
+  s += `<g clip-path="url(#vclip)"><rect x="${xL}" y="${yS}" width="${W}" height="${yB - yS}" fill="${tempColor(st.T)}" opacity=".55"/></g>`;
+  s += `<line x1="${xL}" x2="${xR}" y1="${yS}" y2="${yS}" stroke="#1f2937" stroke-width="1.2" opacity=".6"/>`;
+  // Rohr: von links oben, dann senkrecht ins Gefäss
+  const pw = 5;
+  s += `<path d="M 20 ${56 - pw} L ${xP + pw} ${56 - pw} L ${xP + pw} ${yOut} M 20 ${56 + pw} L ${xP - pw} ${56 + pw} L ${xP - pw} ${yOut}"
+        fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linejoin="round"/>`;
+  s += `<rect x="20" y="${56 - pw + 1.2}" width="${xP - 20 + pw - 1.2}" height="${2 * pw - 2.4}" fill="#f1f5f9"/>`;
+  s += `<rect x="${xP - pw + 1.2}" y="${56 - pw + 1.2}" width="${2 * pw - 2.4}" height="${yOut - 56 + pw - 1.2}" fill="#f1f5f9"/>`;
+  if (steaming) {   // strömender Dampf im Rohr (Strichel bewegen sich)
+    const off = (performance.now() / 25) % 16;
+    s += `<path d="M 24 56 L ${xP} 56 L ${xP} ${yOut - 2}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 10" stroke-dashoffset="${-off}"/>`;
+  }
+  s += `<text x="24" y="40" font-size="14" font-weight="700" fill="var(--warm)">Dampf 100 °C</text>`;
+  s += `<text x="24" y="80" font-size="13" fill="#374151">${fmt(P.rate * 1000, 1)} g/s</text>`;
+  // Blasen
+  s += `<g clip-path="url(#lclip)">`;
+  for (const b of S.bubbles) {
+    const k = Math.min(1, b.h / 10), x = xP + (b.x0 - xP) * k + 2.5 * Math.sin(b.age * 9 + b.ph) * k;
+    s += `<circle cx="${x.toFixed(1)}" cy="${(yOut - b.h).toFixed(1)}" r="${b.r.toFixed(2)}" fill="#fff" fill-opacity=".75" stroke="#334155" stroke-width=".8"/>`;
+  }
+  s += `</g>`;
+  for (const p of S.pops) {
+    const k = 1 - p.life / 0.35;
+    s += `<ellipse cx="${p.x}" cy="${yS}" rx="${(p.r * (1 + 2 * k)).toFixed(1)}" ry="${(p.r * 0.5 * (1 + k)).toFixed(1)}" fill="none" stroke="#475569" stroke-width="1" opacity="${(1 - k).toFixed(2)}"/>`;
+    s += `<path d="M ${p.x - 3} ${yS - 6 - 14 * k} q 3 -5 0 -10 q -3 -5 0 -10" fill="none" stroke="#94a3b8" stroke-width="1.2" opacity="${(0.8 * (1 - k)).toFixed(2)}"/>`;
+  }
+  // Gefäss
+  s += `<path d="M ${xL-12} ${yT-4} L ${xL} ${yT+4} L ${xL} ${yB-14} Q ${xL} ${yB} ${xL+14} ${yB} L ${xR-14} ${yB} Q ${xR} ${yB} ${xR} ${yB-14} L ${xR} ${yT+4} L ${xR+12} ${yT-4}"
+        fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += thermo(365, st.T);
+  $('scene').innerHTML = s;
+}
+
+/* ---------- Diagramme ---------- */
+const D = { L: 84, R: 795, T1: 62, B1: 370, T2: 420, B2: 560 };
+function axisMaxT() {
+  const tEnd = isFinite(stopTime()) ? stopTime() : P.planEnd;
+  let raw = Math.max(P.planEnd, tEnd) * 1.1;
+  if (S.t * 1.05 > raw) raw = S.t * 1.25;
+  return niceAxis(raw > 0 ? raw : 10);
+}
+function sampleT(t1) {
+  const pts = [], N = 160;
+  for (let k = 0; k <= N; k++) pts.push(k / N * t1);
+  if (P.t100 > 0 && P.t100 < t1) pts.push(P.t100);
+  return pts.sort((a, b) => a - b).map(t => stateAt(t));
+}
+
+function renderDiagram(st) {
+  const { L, R, T1, B1, T2, B2 } = D;
+  const ax = axisMaxT();
+  const xs = t => L + t / ax.max * (R - L);
+  const yT = T => B1 - T / 110 * (B1 - T1);
+  const tPlanEnd = P.valid ? Math.max(P.planEnd, S.t) : 0;
+  const mEnd = P.valid ? Math.max(stateAt(tPlanEnd).mK, st.mK, st.esc, stateAt(tPlanEnd).esc) * 1000 : 1;
+  const mAx = niceAxis(Math.max(mEnd * 1.15, 1));
+  const yM = mg => B2 - mg / mAx.max * (B2 - T2);
+  let s = '';
+
+  // --- oberes Diagramm: Temperatur
+  for (let T = 0; T <= 110; T += 10) {
+    const y = yT(T);
+    s += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="${T % 20 === 0 ? '#dcdcdc' : '#efefef'}"/>`;
+    if (T % 20 === 0 && T <= 100) s += `<text x="${L-8}" y="${y+5}" text-anchor="end" font-size="15" fill="#374151">${T}</text>`;
+  }
+  // --- unteres Diagramm: Masse
+  for (let mg = 0; mg <= mAx.max + 1e-9; mg += mAx.step) {
+    const y = yM(mg);
+    s += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#e5e5e5"/>`;
+    s += `<text x="${L-8}" y="${y+5}" text-anchor="end" font-size="15" fill="#374151">${fmt(mg, mAx.step < 1 ? 1 : 0)}</text>`;
+  }
+  // gemeinsame Zeitachse
+  for (let t = 0; t <= ax.max + 1e-9; t += ax.step) {
+    const x = xs(t);
+    s += `<line x1="${x}" x2="${x}" y1="${T1}" y2="${B1}" stroke="#e5e5e5"/><line x1="${x}" x2="${x}" y1="${T2}" y2="${B2}" stroke="#e5e5e5"/>`;
+    s += `<text x="${x}" y="${B2+22}" text-anchor="middle" font-size="15" fill="#374151">${fmt(t, ax.step < 1 ? 1 : 0)}</text>`;
+  }
+  s += `<rect x="${L}" y="${T1}" width="${R-L}" height="${B1-T1}" fill="none" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<rect x="${L}" y="${T2}" width="${R-L}" height="${B2-T2}" fill="none" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<text x="${R}" y="${B2+46}" text-anchor="end" font-size="16" fill="#1f2937">Zeit t [s]</text>`;
+  s += `<text transform="translate(26 ${(T1+B1)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#1f2937">Temperatur T [°C]</text>`;
+  s += `<text transform="translate(26 ${(T2+B2)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#1f2937">Masse [g]</text>`;
+
+  // Kopfzeile
+  s += `<text x="${L}" y="36" font-size="24" font-weight="700" fill="#1f2937">t = ${fmt(st.t, 1)} s</text>`;
+  s += `<text x="${L+200}" y="36" font-size="18" fill="#374151">Q = ${fmt(P.m * P.c * (st.T - P.T0))} J</text>`;
+  s += `<line x1="${R-215}" x2="${R-189}" y1="20" y2="20" stroke="var(--warm)" stroke-width="4"/><text x="${R-183}" y="25" font-size="14">Dampf (100 °C)</text>`;
+  s += `<line x1="${R-215}" x2="${R-189}" y1="42" y2="42" stroke="var(--cold)" stroke-width="4"/><text x="${R-183}" y="47" font-size="14">Flüssigkeit</text>`;
+  s += `<line x1="${L+12}" x2="${L+38}" y1="${T2+16}" y2="${T2+16}" stroke="var(--cond)" stroke-width="4"/><text x="${L+44}" y="${T2+21}" font-size="14">Kondensat m<tspan font-size="11" dy="3">K</tspan></text>`;
+  s += `<line x1="${L+165}" x2="${L+191}" y1="${T2+16}" y2="${T2+16}" stroke="#6b7280" stroke-width="3" stroke-dasharray="6 4"/><text x="${L+197}" y="${T2+21}" font-size="14">entwichener Dampf</text>`;
+
+  if (P.valid) {
+    // Dampflinie
+    s += `<line x1="${L}" x2="${R}" y1="${yT(100)}" y2="${yT(100)}" stroke="var(--warm)" stroke-width="3.5"/>`;
+    // Zieltemperatur
+    if (!P.nostop && P.Tz < 100) {
+      s += `<line x1="${L}" x2="${R}" y1="${yT(P.Tz)}" y2="${yT(P.Tz)}" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="7 5"/>`;
+      s += `<text x="${R-6}" y="${yT(P.Tz)-6}" text-anchor="end" font-size="14" fill="#6b7280" stroke="#fff" stroke-width="4" paint-order="stroke">Ziel ${P.Tz} °C</text>`;
+    }
+    const pathT = pts => pts.map((p, i) => (i ? 'L' : 'M') + xs(p.t).toFixed(1) + ' ' + yT(p.T).toFixed(1)).join(' ');
+    const pathM = (pts, key) => pts.map((p, i) => (i ? 'L' : 'M') + xs(p.t).toFixed(1) + ' ' + yM(p[key] * 1000).toFixed(1)).join(' ');
+    if ($('pred').checked && P.planEnd > 0) {
+      const pp = sampleT(P.planEnd);
+      s += `<path d="${pathT(pp)}" fill="none" stroke="var(--cold)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+      s += `<path d="${pathM(pp, 'mK')}" fill="none" stroke="var(--cond)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+    }
+    if (st.t > 0) {
+      const pts = sampleT(st.t);
+      s += `<path d="${pathT(pts)}" fill="none" stroke="var(--cold)" stroke-width="4" stroke-linejoin="round"/>`;
+      s += `<path d="${pathM(pts, 'mK')}" fill="none" stroke="var(--cond)" stroke-width="4" stroke-linejoin="round"/>`;
+      if (st.esc > 0) s += `<path d="${pathM(pts.filter(p => p.t >= P.t100), 'esc')}" fill="none" stroke="#6b7280" stroke-width="3" stroke-dasharray="6 4"/>`;
+    }
+    // aktuelle Punkte
+    const x = xs(st.t), left = x > R - 130, anc = left ? 'end' : 'start', lx = left ? x - 12 : x + 12;
+    s += `<circle cx="${x}" cy="${yT(100)}" r="7" fill="var(--warm)" stroke="#fff" stroke-width="2"/>`;
+    s += `<circle cx="${x}" cy="${yT(st.T)}" r="8" fill="var(--cold)" stroke="#fff" stroke-width="2"/>`;
+    s += `<text x="${lx}" y="${yT(st.T) + (st.T > 88 ? 24 : -12)}" text-anchor="${anc}" font-size="16" font-weight="700" fill="var(--cold)" stroke="#fff" stroke-width="5" paint-order="stroke">${fmt(st.T,1)} °C</text>`;
+    s += `<circle cx="${x}" cy="${yM(st.mK*1000)}" r="7" fill="var(--cond)" stroke="#fff" stroke-width="2"/>`;
+    s += `<text x="${lx}" y="${yM(st.mK*1000) - 10}" text-anchor="${anc}" font-size="15" font-weight="700" fill="var(--cond)" stroke="#fff" stroke-width="5" paint-order="stroke">${fmt(st.mK*1000,1)} g</text>`;
+  }
+  $('diagram').innerHTML = s;
+}
+
+/* ---------- Tabellen & Status ---------- */
+function renderTables(st) {
+  const mg = P.m * 1000, mk = st.mK * 1000;
+  $('r_m').textContent = fmt(mg, 0) + ' g';
+  $('r_mk').textContent = fmt(mk, 1) + ' g';
+  $('r_tot').textContent = fmt(mg + mk, 1) + ' g';
+  $('row_esc').style.display = st.esc > 0 ? '' : 'none';
+  $('r_esc').textContent = fmt(st.esc * 1000, 1) + ' g';
+  const qk = st.mK * LV, qa = st.mK * C_W * (100 - st.T), qf = P.cOk ? P.m * P.c * (st.T - P.T0) : NaN;
+  $('q_k').textContent = fmt(qk) + ' J'; $('q_a').textContent = fmt(qa) + ' J'; $('q_f').textContent = fmt(qf) + ' J';
+  const pct = q => qf > 0 ? fmt(100 * q / qf, 1) + ' %' : '–';
+  $('p_k').textContent = pct(qk); $('p_a').textContent = pct(qa); $('p_f').textContent = qf > 0 ? '100 %' : '–';
+}
+
+function renderStatus(st) {
+  const el = $('status');
+  if (!P.cOk) { el.innerHTML = '<div class="line">Bitte für c einen Wert zwischen 100 und 20 000 J/(kg·K) eingeben.</div>'; return; }
+  if (!P.targetOk) { el.innerHTML = '<div class="line">Die Zieltemperatur muss höher sein als die Anfangstemperatur.</div>'; return; }
+  if (S.phase === 'idle') { el.innerHTML = '<div class="line">Bereit. Einstellungen wählen, dann <b>Start</b> drücken.</div>'; return; }
+  const pre = S.phase === 'paused' ? '<div class="line"><b>Pausiert.</b></div>' : '';
+  if (S.phase === 'stopped') {
+    const at100 = st.T >= 99.999;
+    el.innerHTML = `<div class="line"><b>${at100 ? 'Siedetemperatur 100 °C erreicht' : 'Zieltemperatur ' + fmt(st.T, 0) + ' °C erreicht'}</b> nach t = ${fmt(st.t, 1)} s.</div>
+      <div class="line">Dafür sind m<sub>K</sub> = ${fmt(st.mK * 1000, 1)} g Dampf kondensiert. Mit <b>Weiter</b> strömt der Dampf weiter.</div>`;
+    return;
+  }
+  if (st.T >= 99.999) {
+    el.innerHTML = pre + `<div class="line"><span class="cold"><b>Flüssigkeit:</b></span> hat 100 °C erreicht, ihre Temperatur ändert sich nicht mehr.</div>
+      <div class="line"><span class="warm"><b>Dampf:</b></span> kondensiert nicht mehr und entweicht ungenutzt an der Oberfläche.</div>`;
+    return;
+  }
+  el.innerHTML = pre + `<div class="line"><span class="warm"><b>Dampf:</b></span> kondensiert vollständig und gibt Wärme ab<span class="f">Q = m<sub>K</sub>·L<sub>v</sub>; Kondensat kühlt ab: Q = m<sub>K</sub>·c<sub>W</sub>·ΔT</span></div>
+     <div class="line"><span class="cold"><b>Flüssigkeit:</b></span> erwärmt sich<span class="f">Q = m·c·ΔT</span></div>`;
+}
+
+function renderOutputs() {
+  $('m_o').textContent = fmt(+$('m').value) + ' g';
+  $('t0_o').textContent = fmt(+$('t0').value) + ' °C';
+  $('rate_o').textContent = fmt(+$('rate').value, 1) + ' g/s';
+  $('tz_o').textContent = P.nostop ? '–' : fmt(+$('tz').value) + ' °C';
+  $('speed_note').textContent = $('speed').value === 'auto' && P.valid
+    ? `Ein Durchlauf dauert etwa 15 s (Faktor ${fmt(speedFactor(), 1)} ×).` : '';
+}
+
+function updateButtons() {
+  const locked = S.phase === 'running' || S.phase === 'paused';
+  for (const id of ['m','t0','c','cpreset','rate','tz','nostop']) $(id).disabled = locked;
+  $('tz').disabled = locked || P.nostop;
+  const b = $('b_start');
+  b.disabled = !P.valid || S.phase === 'running';
+  b.textContent = S.phase === 'paused' ? 'Weiter' : S.phase === 'stopped' ? 'Weiter' : 'Start';
+  $('b_pause').disabled = S.phase !== 'running';
+  $('b_reset').disabled = S.phase === 'idle';
+}
+
+function renderAll() {
+  const st = stateAt(S.t);
+  renderScene(st); renderDiagram(st); renderTables(st); renderStatus(st); renderOutputs(); updateButtons();
+}
+
+/* ---------- Ablauf ---------- */
+function ensureLoop() { if (!S.raf) { S.raf = true; S.last = null; requestAnimationFrame(loop); } }
+function loop(ts) {
+  if (S.last === null) S.last = ts;
+  const dt = Math.min(0.1, (ts - S.last) / 1000);
+  S.last = ts;
+  if (S.phase === 'running') {
+    S.t += dt * speedFactor();
+    const ts_ = stopTime();
+    if (S.t >= ts_) { S.t = ts_; S.phase = 'stopped'; }
+  }
+  if (S.phase !== 'paused') updateBubbles(dt, stateAt(S.t), S.phase === 'running');
+  renderAll();
+  if (S.phase === 'running' || (S.phase !== 'paused' && (S.bubbles.length || S.pops.length))) requestAnimationFrame(loop);
+  else S.raf = false;
+}
+function start() {
+  if (!P.valid || S.phase === 'running') return;
+  if (S.phase === 'idle') S.stopAt = P.nostop ? Infinity : P.Tz;
+  else if (S.phase === 'stopped') S.stopAt = (S.stopAt < 100 && !P.nostop) ? 100 : Infinity;
+  S.phase = 'running';
+  ensureLoop();
+}
+function pause() { if (S.phase === 'running') { S.phase = 'paused'; renderAll(); } }
+function reset() {
+  S.phase = 'idle'; S.t = 0; S.bubbles = []; S.pops = []; S.spawnAcc = 0;
+  readParams(); S.stopAt = P.nostop ? Infinity : P.Tz; renderAll();
+}
+
+$('b_start').addEventListener('click', start);
+$('b_pause').addEventListener('click', pause);
+$('b_reset').addEventListener('click', reset);
+$('pred').addEventListener('change', renderAll);
+$('speed').addEventListener('change', renderAll);
+for (const id of ['m','t0','rate','tz','nostop']) $(id).addEventListener('input', reset);
+$('c').addEventListener('input', () => {
+  const v = String($('c').value).trim(), sel = $('cpreset');
+  sel.value = [...sel.options].some(o => o.value === v && v !== '') ? v : '';
+  reset();
+});
+$('cpreset').addEventListener('change', () => { if ($('cpreset').value) { $('c').value = $('cpreset').value; reset(); } });
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || ['BUTTON','SELECT','INPUT'].includes(e.target.tagName) && e.target.type !== 'range') return;
+  e.preventDefault();
+  if (S.phase === 'running') pause(); else start();
+});
+
+reset();
+</script>
+</body>
+</html>

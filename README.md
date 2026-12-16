@@ -12,6 +12,10 @@ Simulationen
 
   Simuliert die Mischung von Eis in Wasser. Stark idealisiert: Der Wärmestrom ist konstant. Während eine Simulation läuft, wird die Situation stilisiert dargestellt und in einem Wärme-Temperatur-Diagramm die Temperaturen der beiden Phasen angezeigt, immer als homogen angenommen. Sobald aus dem Eis flüssiges Wasser entsteht wird dieses als eine Blase angezeigt. Als Erweiterung kann ein Wasserwert für das Gefäss eingestellt werden.
 
+* [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) ([Quelltext](Dampf_Einleiten.html))
+
+  Wasserdampf von 100 °C wird in eine kalte Flüssigkeit eingeleitet, wie beim Aufschäumen von Milch an der Kaffeemaschine. Menge, Anfangstemperatur und spezifische Wärmekapazität der Flüssigkeit sowie die Dampfrate sind einstellbar. Der Dampf kondensiert vollständig, solange die Flüssigkeit unter 100 °C ist. Zwei Diagramme mit gemeinsamer Zeitachse zeigen die Temperatur und die Masse des Kondensats, eine Energiebilanz trennt Kondensationswärme und Abkühlung des Kondensats. Aufsteigende Dampfblasen kondensieren umso später, je wärmer die Flüssigkeit ist. Optional stoppt die Simulation bei einer Zieltemperatur oder läuft über 100 °C hinaus weiter, dann entweicht der Dampf ungenutzt.
+
 * [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
 
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.

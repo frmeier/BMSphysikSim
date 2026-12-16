@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suppe tiefkühlen – Wärme-Temperatur-Diagramm</title>
+<style>
+  :root{
+    --warm:#d62828; --cold:#1d4ed8; --ink:#1f2937; --muted:#6b7280;
+    --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(420px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  svg{display:block;width:100%;height:auto}
+  #scene{max-width:560px;margin:0 auto}
+  .warm{color:var(--warm)} .cold{color:var(--cold)}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;margin-top:6px;font-variant-numeric:tabular-nums}
+  th,td{padding:3px 6px;text-align:right;border-bottom:1px solid #eee;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal}
+  th{color:var(--muted);font-weight:600}
+  td.f{text-align:left;color:var(--muted)}
+  tr.sum td{border-top:2px solid #9ca3af;font-weight:700}
+  tr.active td{background:#fef9c3}
+  h4{margin:12px 0 0;font-size:.95rem;color:var(--muted)}
+  #status{margin-top:6px;min-height:3.2em;font-size:1rem}
+  #status .line{margin:2px 0}
+  #status .f{color:var(--muted);margin-left:.4em}
+  .controls{grid-column:1/-1;display:grid;gap:14px;
+            grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .group h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:4px 0 10px}
+  .row input[type=range]{grid-column:1/-1;grid-row:2;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%;accent-color:#374151}
+  input:disabled{opacity:.45}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  .note{font-size:.85rem;color:var(--muted)}
+  label.chk{display:block;margin:4px 0}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Suppe tiefkühlen – Wärme-Temperatur-Diagramm</h1>
+  <div class="sub">Der Tiefkühler entzieht der Suppe mit konstanter Leistung Wärme: zuerst kühlt sie ab, dann gefriert sie bei 0 °C, dann kühlt das Eis weiter ab.</div>
+</header>
+
+<main>
+  <section class="card">
+    <svg id="scene" viewBox="0 30 420 295" aria-label="Tupperware-Dose mit Suppe im Tiefkühler"></svg>
+    <h4>Entzogene Wärme</h4>
+    <table>
+      <thead><tr><th>Abschnitt</th><th style="text-align:left">Formel</th><th>bisher</th></tr></thead>
+      <tbody>
+        <tr id="row1"><td>Q<sub>1</sub> flüssige Suppe abkühlen</td><td class="f">m·c<sub>W</sub>·(T<sub>0</sub> − 0 °C)</td><td id="q1"></td></tr>
+        <tr id="row2"><td>Q<sub>2</sub> Suppe gefrieren</td><td class="f">m·L<sub>f</sub></td><td id="q2"></td></tr>
+        <tr id="row3"><td>Q<sub>3</sub> gefrorene Suppe abkühlen</td><td class="f">m·c<sub>Eis</sub>·(0 °C − T<sub>E</sub>)</td><td id="q3"></td></tr>
+        <tr class="sum"><td>Q total</td><td class="f">Q<sub>1</sub> + Q<sub>2</sub> + Q<sub>3</sub></td><td id="qt"></td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th></th><th>flüssig</th><th>gefroren</th></tr></thead>
+      <tbody><tr><td>Suppe</td><td id="r_l"></td><td id="r_f"></td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <svg id="diagram" viewBox="0 0 820 535" aria-label="Wärme-Temperatur-Diagramm"></svg>
+    <div id="status"></div>
+  </section>
+
+  <section class="controls">
+    <div class="card group">
+      <h3 class="warm">Suppe (≈ Wasser)</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="m" min="100" max="1500" step="10" value="700"><output id="m_o"></output></label>
+      <label class="row"><span>Anfangstemperatur T<sub>0</sub></span><input type="range" id="t0" min="0" max="100" step="1" value="25"><output id="t0_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3 class="cold">Tiefkühler</h3>
+      <label class="row"><span>Endtemperatur T<sub>E</sub></span><input type="range" id="te" min="-30" max="-1" step="1" value="-18"><output id="te_o"></output></label>
+      <label class="row"><span>Kühlleistung P</span><input type="range" id="pw" min="10" max="500" step="10" value="100"><output id="pw_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3>Simulation</h3>
+      <div class="buttons">
+        <button id="b_start" class="primary">Start</button>
+        <button id="b_pause">Pause</button>
+        <button id="b_reset">Zurücksetzen</button>
+      </div>
+      <label class="row"><span>Zeitraffer</span>
+        <select id="speed">
+          <option value="auto" selected>automatisch</option>
+          <option value="1">1 × (Echtzeit)</option><option value="10">10 ×</option>
+          <option value="50">50 ×</option><option value="100">100 ×</option>
+          <option value="200">200 ×</option><option value="500">500 ×</option>
+        </select></label>
+      <div class="note" id="speed_note"></div>
+      <label class="chk"><input type="checkbox" id="pred"> Verlauf vorher anzeigen (Vorhersage)</label>
+      <div class="note">Leertaste: Start / Pause</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Stoffwerte (Suppe wie Wasser): c<sub>W</sub> = 4180 J/(kg·K), c<sub>Eis</sub> = 2100 J/(kg·K), L<sub>f</sub> = 334 kJ/kg, Normaldruck.
+  Modell: Temperatur in der Suppe homogen, konstante Kühlleistung, Dose und Ausdehnung beim Gefrieren vernachlässigt.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+const C_W = 4180, C_I = 2100, LF = 334000;
+const $ = id => document.getElementById(id);
+const P = {};
+const S = { phase: 'idle', Q: 0, last: null, raf: false };
+
+/* ---------- Physik ----------
+   Wärmeinhalt H bezogen auf Eis bei 0 °C; der Tiefkühler entzieht Q, also H = H0 − Q.          */
+function readParams() {
+  P.m = +$('m').value / 1000; P.T0 = +$('t0').value; P.TE = +$('te').value; P.pow = +$('pw').value;
+  P.Q1 = P.m * C_W * P.T0;
+  P.Q2 = P.m * LF;
+  P.Q3 = P.m * C_I * (0 - P.TE);
+  P.Qend = P.Q1 + P.Q2 + P.Q3;
+}
+function stateAt(Q) {
+  const { m, T0 } = P;
+  let T, liq;
+  if (Q <= P.Q1) { T = T0 - Q / (m * C_W); liq = 1; }
+  else if (Q <= P.Q1 + P.Q2) { T = 0; liq = 1 - (Q - P.Q1) / P.Q2; }
+  else { T = -(Q - P.Q1 - P.Q2) / (m * C_I); liq = 0; }
+  return { Q, T, liq,
+           q1: Math.min(Q, P.Q1), q2: Math.min(Math.max(Q - P.Q1, 0), P.Q2), q3: Math.max(Q - P.Q1 - P.Q2, 0) };
+}
+function curvePts(Qmax) {
+  const qs = [0, P.Q1, P.Q1 + P.Q2].filter(q => q < Qmax);
+  qs.push(Qmax);
+  return qs.map(q => [q, stateAt(q).T]);
+}
+function speedFactor() {
+  const v = $('speed').value;
+  return v === 'auto' ? Math.max(1, P.Qend / P.pow / 15) : +v;   // automatisch: Durchlauf ≈ 15 s
+}
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 0) {
+  if (!isFinite(x)) return '–';
+  let s = Math.abs(x).toFixed(d);
+  let [i, f] = s.split('.');
+  if (i.length > 3) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+  const neg = x < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + i + (f ? ',' + f : '');
+}
+function fmtTime(t) { return t < 120 ? fmt(t, 1) + ' s' : fmt(t, 0) + ' s (' + fmt(t / 60, 1) + ' min)'; }
+function niceAxis(raw) {
+  const rough = raw / 6, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st >= rough);
+  return { max: Math.ceil(raw / step - 1e-9) * step, step };
+}
+
+/* ---------- Farben (wie Mischung Wasser–Eis) ---------- */
+const STOPS = [[-50,[23,37,84]],[-25,[30,64,175]],[0,[59,130,246]],[15,[6,182,212]],
+               [35,[34,197,94]],[60,[234,179,8]],[80,[249,115,22]],[100,[220,38,38]]];
+function rgbOf(T) {
+  if (T <= STOPS[0][0]) return STOPS[0][1];
+  for (let k = 1; k < STOPS.length; k++) {
+    if (T <= STOPS[k][0]) {
+      const [t0,c0] = STOPS[k-1], [t1,c1] = STOPS[k], a = (T - t0) / (t1 - t0);
+      return c0.map((v,j) => Math.round(v + a * (c1[j] - v)));
+    }
+  }
+  return STOPS[STOPS.length-1][1];
+}
+const tempColor = T => `rgb(${rgbOf(T).join(',')})`;
+const iceColor  = T => `rgb(${rgbOf(T).map(v => Math.round(v + 0.55 * (255 - v))).join(',')})`;
+
+/* ---------- Szene ---------- */
+function thermo(x, T) {
+  const yOf = t => 250 - (t + 30) / 130 * 170;    // −30 … 100 °C
+  let s = `<text x="${x}" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="var(--warm)">Suppe</text>`;
+  s += `<rect x="${x-6}" y="68" width="12" height="200" rx="6" fill="#fff" stroke="#374151" stroke-width="1.5"/>`;
+  const y = yOf(Math.max(-30, Math.min(100, T)));
+  s += `<rect x="${x-3}" y="${y}" width="6" height="${276 - y}" fill="${tempColor(T)}"/>`;
+  s += `<circle cx="${x}" cy="278" r="12" fill="${tempColor(T)}" stroke="#374151" stroke-width="1.5"/>`;
+  for (const t of [-30, 0, 50, 100]) {
+    const yy = yOf(t);
+    s += `<line x1="${x+6}" x2="${x+12}" y1="${yy}" y2="${yy}" stroke="#374151" stroke-width="${t === 0 ? 2 : 1}"/>`;
+    s += `<text x="${x+15}" y="${yy+4}" font-size="11" fill="#6b7280">${fmt(t)}</text>`;
+  }
+  s += `<text x="${x}" y="312" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2937">${fmt(T,1)} °C</text>`;
+  return s;
+}
+
+function renderScene(st) {
+  let s = `<defs><pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#fff" stroke-width="2.2" opacity=".75"/></pattern></defs>`;
+  // Tiefkühlfach
+  s += `<rect x="14" y="40" width="318" height="270" rx="10" fill="#eef4fb" stroke="#64748b" stroke-width="2"/>`;
+  s += `<text x="28" y="66" font-size="15" font-weight="700" fill="var(--cold)">Tiefkühler ${fmt(P.TE)} °C</text>`;
+  for (const [x, y] of [[300, 62], [40, 290], [300, 290]]) {        // Schneeflocken
+    s += `<g stroke="#93c5fd" stroke-width="1.6">${[0, 60, 120].map(a =>
+      `<line x1="${x - 7*Math.cos(a*Math.PI/180)}" y1="${y - 7*Math.sin(a*Math.PI/180)}" x2="${x + 7*Math.cos(a*Math.PI/180)}" y2="${y + 7*Math.sin(a*Math.PI/180)}"/>`).join('')}</g>`;
+  }
+  // Dose (Seitenansicht, leicht konisch)
+  const bx0 = 75, bx1 = 275, by0 = 130, by1 = 270, taper = 10;
+  const inner = { x0: bx0 + taper * 0.6 + 4, x1: bx1 - taper * 0.6 - 4, y1: by1 - 4 };
+  const fillH = P.m * 1000 / 1500 * 125;
+  const sy = inner.y1 - fillH, W = inner.x1 - inner.x0, H = fillH;
+  // Suppe: Eis wächst vom Rand nach innen (nur zur Veranschaulichung)
+  const f = 1 - st.liq;
+  if (f <= 0) {
+    s += `<rect x="${inner.x0}" y="${sy}" width="${W}" height="${H}" fill="${tempColor(st.T)}" opacity=".6"/>`;
+  } else if (f >= 1) {
+    s += `<rect x="${inner.x0}" y="${sy}" width="${W}" height="${H}" fill="${iceColor(st.T)}"/>`;
+    s += `<rect x="${inner.x0}" y="${sy}" width="${W}" height="${H}" fill="url(#hatch)"/>`;
+  } else {
+    const d = (2 * (W + H) - Math.sqrt(4 * (W + H) ** 2 - 16 * f * W * H)) / 8;
+    s += `<rect x="${inner.x0}" y="${sy}" width="${W}" height="${H}" fill="${iceColor(st.T)}"/>`;
+    s += `<rect x="${inner.x0}" y="${sy}" width="${W}" height="${H}" fill="url(#hatch)"/>`;
+    s += `<rect x="${inner.x0 + d}" y="${sy + d}" width="${Math.max(0, W - 2*d)}" height="${Math.max(0, H - 2*d)}" rx="${Math.min(6, d)}" fill="${tempColor(st.T)}" opacity=".85"/>`;
+  }
+  s += `<path d="M ${bx0} ${by0} L ${bx0 + taper} ${by1 - 8} Q ${bx0 + taper} ${by1} ${bx0 + taper + 8} ${by1} L ${bx1 - taper - 8} ${by1} Q ${bx1 - taper} ${by1} ${bx1 - taper} ${by1 - 8} L ${bx1} ${by0}"
+        fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>`;
+  // Deckel
+  s += `<rect x="${bx0 - 8}" y="${by0 - 14}" width="${bx1 - bx0 + 16}" height="14" rx="5" fill="#e2e8f0" stroke="#1f2937" stroke-width="2.5"/>`;
+  s += `<line x1="${bx0 - 4}" x2="${bx0 - 4}" y1="${by0}" y2="${by0 + 8}" stroke="#1f2937" stroke-width="2.5"/><line x1="${bx1 + 4}" x2="${bx1 + 4}" y1="${by0}" y2="${by0 + 8}" stroke="#1f2937" stroke-width="2.5"/>`;
+  // Wärmepfeile nach aussen
+  if (S.phase === 'running') {
+    const off = (performance.now() / 30) % 14;
+    const arrow = (x1, y1, x2, y2) => {
+      const a = Math.atan2(y2 - y1, x2 - x1), h = (da) => `${x2 - 10 * Math.cos(a + da)} ${y2 - 10 * Math.sin(a + da)}`;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--warm)" stroke-width="2.5" stroke-dasharray="7 7" stroke-dashoffset="${-off}"/>` +
+             `<path d="M ${h(0.5)} L ${x2} ${y2} L ${h(-0.5)}" stroke="var(--warm)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
+    };
+    s += arrow(bx0 + 2, 215, 30, 215) + arrow(bx1 - 2, 215, 318, 215) + arrow(175, by0 - 16, 175, 82);
+    s += `<text x="186" y="94" font-size="14" font-weight="700" fill="var(--warm)">Q</text>`;
+  }
+  s += thermo(375, st.T);
+  $('scene').innerHTML = s;
+}
+
+/* ---------- Diagramm ---------- */
+function renderDiagram(st) {
+  const L = 84, R = 795, T1 = 60, B = 440;
+  const ax = niceAxis(P.Qend * 1.1);
+  const yMin = Math.floor((P.TE - 5) / 10) * 10, yMax = Math.ceil((Math.max(P.T0, 10) + 5) / 10) * 10;
+  const xs = q => L + q / ax.max * (R - L);
+  const ys = T => B - (T - yMin) / (yMax - yMin) * (B - T1);
+  const kJ = ax.max >= 20000;   // Achse in kJ beschriften, wenn die Zahlen gross werden
+  let s = '';
+  const yStep = (yMax - yMin) > 80 ? 20 : 10;
+  for (let T = yMin; T <= yMax; T += yStep) {
+    const y = ys(T);
+    s += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#e2e2e2"/>`;
+    s += `<text x="${L-8}" y="${y+5}" text-anchor="end" font-size="15" fill="#374151">${fmt(T)}</text>`;
+  }
+  for (let q = 0; q <= ax.max + 1e-9; q += ax.step) {
+    const x = xs(q);
+    s += `<line x1="${x}" x2="${x}" y1="${T1}" y2="${B}" stroke="#e5e5e5"/>`;
+    s += `<text x="${x}" y="${B+22}" text-anchor="middle" font-size="15" fill="#374151">${kJ ? fmt(q / 1000) : fmt(q)}</text>`;
+  }
+  s += `<line x1="${L}" x2="${R}" y1="${ys(0)}" y2="${ys(0)}" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="6 4"/>`;
+  s += `<line x1="${L}" x2="${R}" y1="${ys(P.TE)}" y2="${ys(P.TE)}" stroke="var(--cold)" stroke-width="1.3" stroke-dasharray="3 4" opacity=".7"/>`;
+  s += `<text x="${R-6}" y="${ys(P.TE)+18}" text-anchor="end" font-size="13" fill="var(--cold)">Tiefkühler ${fmt(P.TE)} °C</text>`;
+  s += `<rect x="${L}" y="${T1}" width="${R-L}" height="${B-T1}" fill="none" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<text x="${R}" y="${B+84}" text-anchor="end" font-size="16" fill="#1f2937">entzogene Wärme Q [${kJ ? 'kJ' : 'J'}]</text>`;
+  s += `<text transform="translate(26 ${(T1+B)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#1f2937">Temperatur T [°C]</text>`;
+  s += `<text x="${L}" y="36" font-size="24" font-weight="700" fill="#1f2937">Q = ${fmt(st.Q)} J</text>`;
+  s += `<text x="${L+290}" y="36" font-size="18" fill="#374151">t = ${fmtTime(st.Q / P.pow)}</text>`;
+
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1)).join(' ');
+  const showAll = $('pred').checked;
+  if (showAll) s += `<path d="${path(curvePts(P.Qend))}" fill="none" stroke="var(--warm)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+  if (st.Q > 0) s += `<path d="${path(curvePts(st.Q))}" fill="none" stroke="var(--warm)" stroke-width="4" stroke-linejoin="round"/>`;
+
+  // Abschnitte Q1, Q2, Q3 (wie im Buch): Trennlinien, Bereichsnamen und Klammern unter der Achse
+  const segs = [[0, P.Q1, 'flüssig', 'Q₁'], [P.Q1, P.Q1 + P.Q2, 'flüssig + fest', 'Q₂'], [P.Q1 + P.Q2, P.Qend, 'fest', 'Q₃']];
+  const lim = showAll ? P.Qend : st.Q;
+  for (const [a, b, name, lab] of segs) {
+    if (b - a <= 0 || lim <= a) continue;
+    const bb = Math.min(b, lim), x0 = xs(a), x1 = xs(bb), done = lim >= b - 1e-6;
+    if (done && b < P.Qend) s += `<line x1="${xs(b)}" x2="${xs(b)}" y1="${T1}" y2="${B}" stroke="#9ca3af" stroke-dasharray="4 4"/>`;
+    if (x1 - x0 > 60) s += `<text x="${(x0+x1)/2}" y="${B-10}" text-anchor="middle" font-size="14" font-style="italic" fill="#6b7280">${name}</text>`;
+    if (x1 - x0 > 14) {
+      const yb = B + 32, mid = (x0 + x1) / 2;
+      s += `<path d="M ${x0+2} ${yb} q 0 7 7 7 L ${mid-6} ${yb+7} q 6 0 6 7 q 0 -7 6 -7 L ${x1-9} ${yb+7} q 7 0 7 -7" fill="none" stroke="#374151" stroke-width="1.3"/>`;
+      if (done) s += `<text x="${mid}" y="${yb+34}" text-anchor="middle" font-size="16" fill="#1f2937">${lab}</text>`;
+    }
+  }
+  // aktueller Punkt
+  const x = xs(st.Q), y = ys(st.T), left = x > R - 120;
+  s += `<circle cx="${x}" cy="${y}" r="8" fill="var(--warm)" stroke="#fff" stroke-width="2"/>`;
+  s += `<text x="${left ? x - 12 : x + 12}" y="${y - 12}" text-anchor="${left ? 'end' : 'start'}" font-size="16" font-weight="700" fill="var(--warm)" stroke="#fff" stroke-width="5" paint-order="stroke">${fmt(st.T,1)} °C</text>`;
+  $('diagram').innerHTML = s;
+}
+
+/* ---------- Tabellen & Status ---------- */
+function segIndex(st) { return st.Q < P.Q1 ? 1 : st.Q < P.Q1 + P.Q2 ? 2 : 3; }
+function renderTables(st) {
+  $('q1').textContent = fmt(st.q1) + ' J'; $('q2').textContent = fmt(st.q2) + ' J'; $('q3').textContent = fmt(st.q3) + ' J';
+  $('qt').textContent = fmt(st.Q) + ' J';
+  const k = S.phase === 'running' || S.phase === 'paused' ? segIndex(st) : 0;
+  for (const i of [1, 2, 3]) $('row' + i).classList.toggle('active', i === k);
+  $('r_l').textContent = fmt(P.m * 1000 * st.liq, 0) + ' g';
+  $('r_f').textContent = fmt(P.m * 1000 * (1 - st.liq), 0) + ' g';
+}
+function renderStatus(st) {
+  const el = $('status');
+  if (S.phase === 'idle') { el.innerHTML = '<div class="line">Bereit. Einstellungen wählen, dann <b>Start</b> drücken.</div>'; return; }
+  if (S.phase === 'done') {
+    el.innerHTML = `<div class="line"><b>Endtemperatur ${fmt(P.TE)} °C erreicht.</b> Entzogene Wärme Q = <b>${fmt(st.Q)} J ≈ ${fmt(st.Q / 1000, 0)} kJ</b>.</div>
+      <div class="line">Bei P = ${fmt(P.pow)} W dauert das t = Q / P = ${fmtTime(st.Q / P.pow)}.</div>`;
+    return;
+  }
+  const pre = S.phase === 'paused' ? '<b>Pausiert.</b> ' : '';
+  const txt = { 1: ['Die flüssige Suppe kühlt ab', 'ΔQ = m·c<sub>W</sub>·ΔT'],
+                2: ['Die Suppe gefriert bei 0 °C, die Temperatur bleibt konstant', 'ΔQ = m·L<sub>f</sub>'],
+                3: ['Die gefrorene Suppe kühlt weiter ab', 'ΔQ = m·c<sub>Eis</sub>·ΔT'] }[segIndex(st)];
+  el.innerHTML = `<div class="line">${pre}${txt[0]}<span class="f">${txt[1]}</span></div>`;
+}
+function renderOutputs() {
+  $('m_o').textContent = fmt(+$('m').value) + ' g';
+  $('t0_o').textContent = fmt(+$('t0').value) + ' °C';
+  $('te_o').textContent = fmt(+$('te').value) + ' °C';
+  $('pw_o').textContent = fmt(+$('pw').value) + ' W';
+  $('speed_note').textContent = $('speed').value === 'auto' ? `Ein Durchlauf dauert etwa 15 s (Faktor ${fmt(speedFactor(), 0)} ×).` : '';
+}
+function updateButtons() {
+  const locked = S.phase === 'running' || S.phase === 'paused';
+  for (const id of ['m','t0','te','pw']) $(id).disabled = locked;
+  $('b_start').disabled = S.phase === 'running' || S.phase === 'done';
+  $('b_start').textContent = S.phase === 'paused' ? 'Weiter' : 'Start';
+  $('b_pause').disabled = S.phase !== 'running';
+  $('b_reset').disabled = S.phase === 'idle';
+}
+function renderAll() {
+  const st = stateAt(S.Q);
+  renderScene(st); renderDiagram(st); renderTables(st); renderStatus(st); renderOutputs(); updateButtons();
+}
+
+/* ---------- Ablauf ---------- */
+function loop(ts) {
+  if (S.phase !== 'running') { S.raf = false; return; }
+  if (S.last === null) S.last = ts;
+  const dt = Math.min(0.1, (ts - S.last) / 1000);
+  S.last = ts;
+  S.Q += P.pow * dt * speedFactor();
+  if (S.Q >= P.Qend) { S.Q = P.Qend; S.phase = 'done'; }
+  renderAll();
+  if (S.phase === 'running') requestAnimationFrame(loop); else S.raf = false;
+}
+function start() {
+  if (S.phase === 'running' || S.phase === 'done') return;
+  S.phase = 'running'; S.last = null; updateButtons();
+  if (!S.raf) { S.raf = true; requestAnimationFrame(loop); }
+}
+function pause() { if (S.phase === 'running') { S.phase = 'paused'; renderAll(); } }
+function reset() { S.phase = 'idle'; S.Q = 0; readParams(); renderAll(); }
+
+$('b_start').addEventListener('click', start);
+$('b_pause').addEventListener('click', pause);
+$('b_reset').addEventListener('click', reset);
+$('pred').addEventListener('change', renderAll);
+$('speed').addEventListener('change', renderAll);
+for (const id of ['m','t0','te','pw']) $(id).addEventListener('input', reset);
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || (['BUTTON','SELECT','INPUT'].includes(e.target.tagName) && e.target.type !== 'range')) return;
+  e.preventDefault();
+  if (S.phase === 'running') pause(); else start();
+});
+
+reset();
+</script>
+</body>
+</html>

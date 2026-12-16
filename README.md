@@ -16,6 +16,10 @@ Simulationen
 
   Wasserdampf von 100 °C wird in eine kalte Flüssigkeit eingeleitet, wie beim Aufschäumen von Milch an der Kaffeemaschine. Menge, Anfangstemperatur und spezifische Wärmekapazität der Flüssigkeit sowie die Dampfrate sind einstellbar. Der Dampf kondensiert vollständig, solange die Flüssigkeit unter 100 °C ist. Zwei Diagramme mit gemeinsamer Zeitachse zeigen die Temperatur und die Masse des Kondensats, eine Energiebilanz trennt Kondensationswärme und Abkühlung des Kondensats. Aufsteigende Dampfblasen kondensieren umso später, je wärmer die Flüssigkeit ist. Optional stoppt die Simulation bei einer Zieltemperatur oder läuft über 100 °C hinaus weiter, dann entweicht der Dampf ungenutzt.
 
+* [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html) ([Quelltext](Suppe_Tiefkuehlen.html))
+
+  Zum Beispiel aus dem Buch: Welche Energie muss ein Tiefkühler einer Suppe (700 g, 25 °C, vor allem Wasser) entziehen, damit sie −18 °C erreicht? Masse, Anfangstemperatur, Endtemperatur und Kühlleistung sind einstellbar. Das Wärme-Temperatur-Diagramm zeigt die drei Abschnitte Q₁ (flüssige Suppe abkühlen), Q₂ (gefrieren) und Q₃ (Eis abkühlen) wie im Buch, eine Tabelle die zugehörigen Formeln und Werte. Die Temperatur wird als homogen angenommen, die Kühlleistung als konstant.
+
 * [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
 
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.

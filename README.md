@@ -8,6 +8,8 @@ Die Simulationen sind in HTML und JavaScript verfasst, alles in einer Datei. Ein
 Simulationen
 ------------
 
+### Thermodynamik
+
 * [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) ([Quelltext](Mischung_Wasser_Eis.html))
 
   Simuliert die Mischung von Eis in Wasser. Stark idealisiert: Der Wärmestrom ist konstant. Während eine Simulation läuft, wird die Situation stilisiert dargestellt und in einem Wärme-Temperatur-Diagramm die Temperaturen der beiden Phasen angezeigt, immer als homogen angenommen. Sobald aus dem Eis flüssiges Wasser entsteht wird dieses als eine Blase angezeigt. Als Erweiterung kann ein Wasserwert für das Gefäss eingestellt werden.
@@ -20,14 +22,19 @@ Simulationen
 
   Zum Beispiel aus dem Buch: Welche Energie muss ein Tiefkühler einer Suppe (700 g, 25 °C, vor allem Wasser) entziehen, damit sie −18 °C erreicht? Masse, Anfangstemperatur, Endtemperatur und Kühlleistung sind einstellbar. Das Wärme-Temperatur-Diagramm zeigt die drei Abschnitte Q₁ (flüssige Suppe abkühlen), Q₂ (gefrieren) und Q₃ (Eis abkühlen) wie im Buch, eine Tabelle die zugehörigen Formeln und Werte. Die Temperatur wird als homogen angenommen, die Kühlleistung als konstant.
 
-* [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
 
-  Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
+### Kinematik
 
 * [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) ([Quelltext](Laufband_Flughafen.html))
 
   Kinematik: Addition von Geschwindigkeiten in einer Dimension. Eine Person (Strichmännchen) steht oder geht auf einem fahrenden Laufband, Seitenansicht mit einer Skala von 10 m im Bodensystem. Die Geschwindigkeit des Bandes v_L (gegenüber dem Boden) und der Person v_P (gegenüber dem Band) sind einstellbar, auch negativ. Die Vektoraddition v_res = v_L + v_P wird mit Pfeilen in den Farben von Band und Person dargestellt. Optional misst eine Stoppuhr die Zeit für 10 m, und Sekundenmarken zeigen die Position der Person gegenüber dem Boden und gegenüber dem Band.
 
+
+### Schwingungen und Wellen
+
+* [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
+
+  Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
 
 Dokumentation
 -------------

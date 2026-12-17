@@ -44,6 +44,7 @@ Simulationen
 
   Horizontaler Wurf zur Buchaufgabe «Aufschlag beim Tennis»: Eine Spielerin (Strichmännchen) schlägt den Ball auf der Höhe h₀ = 2,20 m horizontal auf, Seitenansicht des Platzes mit Netz und Servicelinie, in z-Richtung dreifach überhöht (umschaltbar auf massstäblich). Die Abschlaggeschwindigkeit v₀ steht zu Beginn auf 0 m/s, sodass der Ball zuerst nur senkrecht fällt. Man trägt einen selbst berechneten Wert ein, danach erscheint ein Regler für eigene Szenarien. Die Flugbahn bleibt als Spur mit Stroboskop-Punkten (0,05 s) stehen, die Simulation meldet Netz, gültig oder Aus. Im Panel «Deine Resultate» trägt man die Lösungen der Teilaufgaben a) bis d) ein. Jedes richtige Resultat schaltet die passende Messung in der Simulation frei (Flugzeit, Höhe beim Netz, Auftreffwinkel, Geschwindigkeitsvektor). Weiterführend lässt sich h₀ ändern.
 
+  Diese Animation habe ich passend zu einer Übungsausfgabe aus Mäder/Kamber, _Physik für die Berufsmaturität_, 4. Auflage, hep Verlag, erstellt. Ich nutze sie um die Ergebnisse zu besprechen, daher folgt die volle Funktionalität erst dann, wenn die Ergebnisse der Rechenaufgabe erfasst worden sind.
 
 ### Schwingungen und Wellen
 

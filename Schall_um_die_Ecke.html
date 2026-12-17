@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schall um die Hausecke – tiefe und hohe Töne</title>
+<style>
+  :root{ --bg:#eef1f5; --panel:#fff; --ink:#1b2430; --muted:#5d6b7c; --line:#d6dce4; --accent:#1f6feb;
+         --low:#e8590c; --high:#7048e8; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg);color:var(--ink);font-size:15px;line-height:1.4}
+  header{padding:14px 22px 4px}
+  header h1{margin:0;font-size:22px;font-weight:650}
+  header p{margin:2px 0 0;color:var(--muted)}
+  main{display:flex;gap:16px;padding:10px 22px 16px;align-items:flex-start;justify-content:center}
+  .views{flex:1 1 auto;min-width:0;max-width:calc(62vh * 1.5 * 2 + 60px);display:flex;flex-direction:column;gap:10px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .scenes{display:flex;gap:10px}
+  .scene{flex:1 1 0;min-width:0}
+  .scene .ttl{font-weight:650;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .scene .ttl .sub{font-weight:400;color:var(--muted)}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+  canvas.map{display:block;width:100%;height:auto;border-radius:6px;cursor:crosshair;touch-action:none}
+  .legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .legend canvas{height:16px;width:260px;border-radius:3px}
+  aside{flex:0 0 330px;display:flex;flex-direction:column;gap:10px}
+  .group h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:8px}
+  .seg button{flex:1;border:0;border-right:1px solid var(--line);background:#fff;padding:8px 4px;font:inherit;cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button.active{background:var(--accent);color:#fff;font-weight:600}
+  .seg.hidden{display:none}
+  button.big{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+  button.big.on{background:#fff;color:var(--accent)}
+  button.plain{font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#f7f9fb;cursor:pointer}
+  .check{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-size:14px}
+  .check input{margin-top:3px}
+  .check.disabled{color:#a0a8b3}
+  .row{margin:6px 0}
+  .row label{display:flex;justify-content:space-between;font-size:14px}
+  .row output{font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%}
+  input[type=range]:disabled{opacity:.45}
+  #fLow{accent-color:var(--low)} #fHigh{accent-color:var(--high)}
+  .meter{margin:8px 0}
+  .meter .lab{display:flex;justify-content:space-between;font-size:14px}
+  .meter .lab b{font-variant-numeric:tabular-nums}
+  .bar{height:16px;background:#edf1f5;border-radius:5px;overflow:hidden}
+  .bar div{height:100%;width:0;border-radius:5px;transition:width .15s linear}
+  .diff{font-size:14px;margin-top:6px;padding:7px 9px;background:#f5f8fb;border-radius:8px}
+  .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+  a.more{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
+  dialog{max-width:680px;width:calc(100% - 30px);border:0;border-radius:12px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(20,30,45,.45)}
+  .dlg{padding:18px 22px}
+  .dlg h3{margin:0 0 2px;font-size:19px}
+  .dlg .tag{display:inline-block;font-size:12px;background:#fff3bf;color:#7a5b00;border-radius:6px;padding:2px 8px;margin-bottom:10px}
+  .dlg p{margin:8px 0}
+  .dlg table{border-collapse:collapse;margin:8px 0;font-size:14px}
+  .dlg td,.dlg th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+  .dlg td:first-child,.dlg th:first-child{text-align:left}
+  .dlg .close{float:right;font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer}
+  .formula{background:#f5f8fb;border-radius:8px;padding:8px 12px;font-size:15px;margin:8px 0}
+  footer{padding:0 22px 16px;color:var(--muted);font-size:12px}
+  @media (max-width:1100px){ main{flex-direction:column} aside{flex-basis:auto;width:100%} }
+  @media (max-width:700px){ .scenes{flex-direction:column} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Schall um die Hausecke</h1>
+  <p>Ein Auto erzeugt einen tiefen und einen hohen Ton. Verschiebe das Mikrofon hinter das Haus und vergleiche, wie laut die beiden Töne dort ankommen.</p>
+</header>
+
+<main>
+  <section class="views">
+    <div class="panel">
+      <div class="scenes">
+        <div class="scene" id="sceneLow">
+          <div class="ttl"><span><span class="dot" style="background:var(--low)"></span>Tiefer Ton <span class="sub" id="ttlLow"></span></span><span class="sub" id="micLowTxt"></span></div>
+          <canvas class="map" id="cLow" width="720" height="480"></canvas>
+        </div>
+        <div class="scene" id="sceneHigh">
+          <div class="ttl"><span><span class="dot" style="background:var(--high)"></span>Hoher Ton <span class="sub" id="ttlHigh"></span></span><span class="sub" id="micHighTxt"></span></div>
+          <canvas class="map" id="cHigh" width="720" height="480"></canvas>
+        </div>
+      </div>
+      <div class="legend" id="legend" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel group">
+      <h2>Darstellung</h2>
+      <button class="big" id="pauseBtn" style="margin-bottom:6px">⏸ Simulation anhalten</button>
+      <p class="hint" id="pauseHint" style="margin:0 0 10px">Hält nach 2 Minuten ohne Bedienung automatisch an. Leertaste: anhalten/weiter.</p>
+      <div class="seg" id="layoutSeg">
+        <button data-v="side" class="active">Nebeneinander</button>
+        <button data-v="single">Umschalten</button>
+      </div>
+      <div class="seg hidden" id="whichSeg">
+        <button data-v="low" class="active">Tiefer Ton</button>
+        <button data-v="high">Hoher Ton</button>
+      </div>
+      <div class="seg" id="viewSeg">
+        <button data-v="level" class="active">Lautstärke</button>
+        <button data-v="wave">Momentbild</button>
+      </div>
+      <p class="hint" id="viewHint"></p>
+    </div>
+
+    <div class="panel group">
+      <h2>Mikrofon</h2>
+      <div class="meter">
+        <div class="lab"><span><span class="dot" style="background:var(--low)"></span>Tiefer Ton</span><b id="mLowVal">–</b></div>
+        <div class="bar"><div id="mLowBar" style="background:var(--low)"></div></div>
+      </div>
+      <div class="meter">
+        <div class="lab"><span><span class="dot" style="background:var(--high)"></span>Hoher Ton</span><b id="mHighVal">–</b></div>
+        <div class="bar"><div id="mHighBar" style="background:var(--high)"></div></div>
+      </div>
+      <div class="diff" id="mDiff">–</div>
+      <p class="hint">Klicke oder ziehe in der Karte, um das Mikrofon zu verschieben. 0 dB entspricht der Lautstärke 1 m neben dem Auto.</p>
+      <button class="big" id="soundBtn" style="margin-top:10px">🔊 Verkehrsgeräusch anhören</button>
+      <p class="hint">Brummen und Zischen werden so laut abgespielt, wie der tiefe bzw. der hohe Ton am Mikrofon ankommt.</p>
+    </div>
+
+    <div class="panel group">
+      <h2>Einstellungen</h2>
+      <label class="check"><input type="checkbox" id="absorb"> <span>Hauswand schallschluckend (keine Reflexionen; der Schatten wird dadurch aber tiefer, siehe „Für Interessierte“)</span></label>
+      <label class="check"><input type="checkbox" id="fEnable"> <span>Frequenzen ändern</span></label>
+      <div class="row">
+        <label for="fLow">Tiefer Ton <output id="fLowOut"></output></label>
+        <input type="range" id="fLow" min="20" max="150" step="1" value="50" disabled>
+      </div>
+      <div class="row">
+        <label for="fHigh">Hoher Ton <output id="fHighOut"></output></label>
+        <input type="range" id="fHigh" min="150" max="800" step="5" value="500" disabled>
+      </div>
+      <label class="check disabled" id="coupleLbl"><input type="checkbox" id="couple" checked disabled> <span>gekoppelt: hoher Ton = 10 × tiefer Ton</span></label>
+      <button class="plain" id="restart" style="margin-top:6px">Neu starten</button>
+    </div>
+
+    <div class="panel">
+      <a class="more" id="moreLink">Für Interessierte: Wie tief ist der Schallschatten?</a>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <button class="close" id="dlgClose">Schliessen</button>
+    <h3>Wie tief ist der Schallschatten?</h3>
+    <span class="tag">weiterführend</span>
+    <p>Vom Auto zum Mikrofon führt kein gerader Weg, das Haus steht dazwischen. Der Schall erreicht das Mikrofon über die Hauskante. Dieser Weg ist länger als die gerade Linie. Den Unterschied nennt man <b>Umweg δ</b>.</p>
+    <p>Entscheidend ist, wie gross dieser Umweg im Vergleich zur Wellenlänge λ ist:</p>
+    <p>• Ist der Umweg <b>klein gegenüber λ</b>, „merkt“ die Welle das Hindernis kaum. Der Schatten ist schwach.<br>
+       • Ist der Umweg <b>viele Wellenlängen</b> lang, ist der Schatten tief. Hinter dem Haus wird es deutlich leiser.</p>
+    <p>Für die aktuelle Position des Mikrofons:</p>
+    <table id="dlgTable"></table>
+    <p>Für Lärmschutzwände gibt es eine empirische Faustformel (nach Maekawa) für die zusätzliche Dämpfung durch das Hindernis:</p>
+    <div class="formula">ΔL ≈ 10 · lg(3 + 40 · δ/λ) dB</div>
+    <p>Für grosse Umwege nimmt die Dämpfung pro Verdoppelung der Frequenz um etwa 3 dB zu. Deshalb klingt Verkehrslärm hinter Gebäuden dumpf. In Wirklichkeit füllen Reflexionen an anderen Gebäuden und am Boden den Schatten teilweise wieder auf. Darum misst man hinter Hindernissen selten mehr als 20–25 dB Dämpfung.</p>
+    <p style="color:var(--muted);font-size:13px">Zum Modell: Gerechnet wird mit der Wellengleichung in der Ebene (Draufsicht, c = 343 m/s). Eine Quelle in der Ebene verhält sich wie eine lange Linienquelle, zum Beispiel eine stark befahrene Strasse. Die Lautstärke nimmt darum pro Verdoppelung des Abstands um 3 dB ab (statt um 6 dB bei einer Punktquelle). Die Werte der Simulation stimmen deshalb nur ungefähr mit der Faustformel überein. Am Prinzip ändert das nichts.</p>
+    <p style="color:var(--muted);font-size:13px">Zur schallschluckenden Hauswand: Sie verhindert die Reflexionen vor dem Haus. Schall, der fast streifend an einer schluckenden Wand entlangläuft, wird aber zusätzlich abgeschwächt. Deshalb ist der Schatten mit dieser Option bei beiden Tönen tiefer als nach der Faustformel. Bei echten Fassaden wirken Schallschlucker zudem kaum bei tiefen Frequenzen.</p>
+  </div>
+</dialog>
+
+<footer>Simulation erstellt mit Claude · Prompt: F. Meier</footer>
+
+<script>
+"use strict";
+// ======================= CORE-BEGIN =======================
+const SCENE = { W: 24, H: 16, house: { x0: 10, x1: 18, y0: 2.5, y1: 8.5 }, car: { x: 4.5, y: 12.5 }, c: 343 };
+
+class Sim {
+  constructor(dx) {
+    const c = SCENE.c;
+    this.c = c; this.dx = dx;
+    this.nxv = Math.round(SCENE.W / dx); this.nyv = Math.round(SCENE.H / dx);
+    this.pad = 24;
+    this.nx = this.nxv + 2 * this.pad; this.ny = this.nyv + 2 * this.pad;
+    this.dt = 0.5 * dx / c;
+    const N = this.nx * this.ny;
+    this.u = new Float32Array(N); this.up = new Float32Array(N); this.un = new Float32Array(N);
+    this.p1 = new Float32Array(N); this.p2 = new Float32Array(N);
+    this.I = new Float32Array(this.nxv * this.nyv);   // gemittelte Intensität (u²) im sichtbaren Bereich
+    this.house = new Uint8Array(N);
+    this.absorb = false;
+    this.buildPML(); this.buildHouse();
+    this.src = this.idx(Math.floor(SCENE.car.x / dx), Math.floor(SCENE.car.y / dx));
+    this.setFrequency(100);
+  }
+  idx(ix, iy) { return (iy + this.pad) * this.nx + ix + this.pad; }
+
+  buildPML() {
+    const { nx, ny, pad, dx, c } = this;
+    const zmax = 3 * c * 12 / (2 * pad * dx);
+    this.zx = new Float32Array(nx); this.zy = new Float32Array(ny);
+    const prof = (k, n) => k < pad ? (pad - k) / pad : (k >= n - pad ? (k - (n - pad) + 1) / pad : 0);
+    for (let x = 0; x < nx; x++) { const d = prof(x, nx); this.zx[x] = zmax * d * d; }
+    for (let y = 0; y < ny; y++) { const d = prof(y, ny); this.zy[y] = zmax * d * d; }
+    const list = [];
+    for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++)
+      if (this.zx[x] > 0 || this.zy[y] > 0) list.push(y * nx + x);
+    this.pml = Int32Array.from(list);
+  }
+
+  buildHouse() {
+    const { dx, nx } = this, h = SCENE.house;
+    const x0 = Math.round(h.x0 / dx), x1 = Math.round(h.x1 / dx), y0 = Math.round(h.y0 / dx), y1 = Math.round(h.y1 / dx);
+    this.hc = { x0, x1, y0, y1 };
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) this.house[this.idx(x, y)] = 1;
+    // Randzellen des Hauses mit den nach aussen zeigenden Nachbarn (für die schallschluckende Wand)
+    const b = [], o1 = [], o2 = [];
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = this.idx(x, y), out = [];
+      if (x === x0) out.push(i - 1);
+      if (x === x1 - 1) out.push(i + 1);
+      if (y === y0) out.push(i - nx);
+      if (y === y1 - 1) out.push(i + nx);
+      if (out.length) { b.push(i); o1.push(out[0]); o2.push(out.length > 1 ? out[1] : -1); }
+    }
+    this.bnd = Int32Array.from(b); this.bo1 = Int32Array.from(o1); this.bo2 = Int32Array.from(o2);
+  }
+
+  setAbsorb(a) { this.absorb = a; this.reset(); }
+
+  setFrequency(f) {
+    this.f = f; this.w = 2 * Math.PI * f; this.k = this.w / this.c; this.lambda = this.c / f;
+    // Quellstärke so, dass die Amplitude im freien Feld in 1 m Abstand etwa 1 beträgt
+    this.Q = 4 * this.c * this.c * Math.sqrt(Math.PI * this.k / 2);
+    this.tau = 3 / f;
+    this.reset();
+  }
+
+  reset() {
+    this.u.fill(0); this.up.fill(0); this.un.fill(0); this.p1.fill(0); this.p2.fill(0); this.I.fill(0);
+    this.t = 0; this.Iw = 0;
+  }
+
+  step() {
+    const { nx, ny, dt, dx, house: Hs, u, up, un, p1, p2, zx, zy } = this;
+    const c2 = this.c * this.c, C2 = c2 * dt * dt / (dx * dx), idx2 = 1 / (dx * dx), i2dx = 1 / (2 * dx), dt2 = dt * dt;
+    const refl = !this.absorb;
+    for (let y = 1; y < ny - 1; y++) {
+      const z2 = zy[y], row = y * nx;
+      for (let x = 1; x < nx - 1; x++) {
+        const i = row + x;
+        if (Hs[i]) continue;
+        const uc = u[i];
+        let e = u[i + 1], w = u[i - 1], n = u[i - nx], s = u[i + nx];
+        if (refl) { if (Hs[i + 1]) e = uc; if (Hs[i - 1]) w = uc; if (Hs[i - nx]) n = uc; if (Hs[i + nx]) s = uc; }
+        const lap = e + w + n + s - 4 * uc;
+        const z1 = zx[x];
+        if (z1 > 0 || z2 > 0) {
+          const rhs = c2 * lap * idx2 + (p1[i + 1] - p1[i - 1]) * i2dx + (p2[i + nx] - p2[i - nx]) * i2dx - z1 * z2 * uc;
+          const g = (z1 + z2) * dt * 0.5;
+          un[i] = (2 * uc - (1 - g) * up[i] + dt2 * rhs) / (1 + g);
+        } else un[i] = 2 * uc - up[i] + C2 * lap;
+      }
+    }
+    // Quelle (Auto): Dauerton mit sanftem Einschalten
+    const ramp = Math.min(1, this.t * this.f / 2), env = ramp * ramp * (3 - 2 * ramp);
+    un[this.src] += dt2 * this.Q * env * Math.cos(this.w * this.t) / (dx * dx);
+    // Hauswand
+    if (this.absorb) {
+      const C = this.c * dt / dx, K = (C - 1) / (C + 1), bnd = this.bnd, o1 = this.bo1, o2 = this.bo2;
+      for (let j = 0; j < bnd.length; j++) {
+        const b = bnd[j], a = o1[j];
+        let v = u[a] + K * (un[a] - u[b]);
+        if (o2[j] >= 0) { const a2 = o2[j]; v = 0.5 * (v + u[a2] + K * (un[a2] - u[b])); }
+        un[b] = v;
+      }
+    }
+    // Hilfsfelder der absorbierenden Ränder (PML)
+    const pml = this.pml;
+    for (let j = 0; j < pml.length; j++) {
+      const i = pml[j], x = i % nx, y = (i - x) / nx, z1 = zx[x], z2 = zy[y];
+      const ux = 0.5 * (un[i + 1] + u[i + 1] - un[i - 1] - u[i - 1]) * i2dx;
+      const uy = 0.5 * (un[i + nx] + u[i + nx] - un[i - nx] - u[i - nx]) * i2dx;
+      const a1 = (z1 + 1) * dt * 0.5, a2 = (z2 + 1) * dt * 0.5;
+      p1[i] = (p1[i] * (1 - a1) + dt * c2 * (z2 - z1) * ux) / (1 + a1);
+      p2[i] = (p2[i] * (1 - a2) + dt * c2 * (z1 - z2) * uy) / (1 + a2);
+    }
+    // gleitender Mittelwert von u² (Intensität)
+    const a = Math.min(1, dt / Math.min(this.tau, Math.max(this.t, dt)));
+    const I = this.I, nxv = this.nxv, nyv = this.nyv, pad = this.pad;
+    for (let y = 0; y < nyv; y++) {
+      const r = (y + pad) * nx + pad, o = y * nxv;
+      for (let x = 0; x < nxv; x++) { const v = un[r + x]; I[o + x] += a * (v * v - I[o + x]); }
+    }
+    this.up = u; this.u = un; this.un = up;
+    this.t += dt;
+  }
+
+  // Pegel in dB an der Stelle (xm, ym) in Metern; 0 dB = Amplitude 1
+  levelAt(xm, ym) {
+    const fx = xm / this.dx - 0.5, fy = ym / this.dx - 0.5;
+    const x0 = Math.max(0, Math.min(this.nxv - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(this.nyv - 2, Math.floor(fy)));
+    const tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0));
+    const I = this.I, n = this.nxv, o = y0 * n + x0;
+    const v = (I[o] * (1 - tx) + I[o + 1] * tx) * (1 - ty) + (I[o + n] * (1 - tx) + I[o + n + 1] * tx) * ty;
+    return 10 * Math.log10(2 * v + 1e-12);
+  }
+  insideHouse(xm, ym) { const h = SCENE.house; return xm > h.x0 && xm < h.x1 && ym > h.y0 && ym < h.y1; }
+}
+
+// kürzester Weg vom Auto zum Punkt P um das Haus herum (über die Hausecken)
+function detour(px, py) {
+  const h = SCENE.house, A = [SCENE.car.x, SCENE.car.y], B = [px, py];
+  const corners = [[h.x0, h.y0], [h.x1, h.y0], [h.x1, h.y1], [h.x0, h.y1]];
+  const nodes = [A, ...corners, B];
+  const eps = 1e-6;
+  const blocked = (p, q) => {   // schneidet die Strecke p-q das Innere des Hauses?
+    let t0 = 0, t1 = 1;
+    const d = [q[0] - p[0], q[1] - p[1]];
+    const lim = [[h.x0 + eps, h.x1 - eps], [h.y0 + eps, h.y1 - eps]];
+    for (let k = 0; k < 2; k++) {
+      if (Math.abs(d[k]) < 1e-12) { if (p[k] <= lim[k][0] || p[k] >= lim[k][1]) return false; }
+      else {
+        let a = (lim[k][0] - p[k]) / d[k], b = (lim[k][1] - p[k]) / d[k];
+        if (a > b) [a, b] = [b, a];
+        t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+        if (t0 >= t1) return false;
+      }
+    }
+    return true;
+  };
+  const n = nodes.length, dist = new Array(n).fill(Infinity), done = new Array(n).fill(false);
+  dist[0] = 0;
+  for (let it = 0; it < n; it++) {
+    let m = -1;
+    for (let j = 0; j < n; j++) if (!done[j] && (m < 0 || dist[j] < dist[m])) m = j;
+    done[m] = true;
+    for (let j = 0; j < n; j++) if (!done[j] && !blocked(nodes[m], nodes[j])) {
+      const L = Math.hypot(nodes[j][0] - nodes[m][0], nodes[j][1] - nodes[m][1]);
+      if (dist[m] + L < dist[j]) dist[j] = dist[m] + L;
+    }
+  }
+  const direct = Math.hypot(px - A[0], py - A[1]);
+  return { path: dist[n - 1], direct, delta: dist[n - 1] - direct };
+}
+// ======================= CORE-END =======================
+
+// ======================= Zustand =======================
+const sims = { low: new Sim(0.2), high: new Sim(0.05) };
+sims.low.setFrequency(50); sims.high.setFrequency(500);
+const mic = { x: 20.5, y: 4.5 };
+let layout = "side", which = "low", view = "level";
+const DBMIN = -45, DBMAX = 5;
+
+// Farbskalen
+function makeLUT(stops) {
+  const L = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255; let k = 0;
+    while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const a = stops[k], b = stops[k + 1], q = (t - a[0]) / (b[0] - a[0]);
+    for (let c = 0; c < 3; c++) L[i * 3 + c] = a[1][c] + (b[1][c] - a[1][c]) * q;
+  }
+  return L;
+}
+const LUT_LVL = makeLUT([[0, [4, 4, 22]], [0.25, [58, 15, 108]], [0.5, [160, 42, 104]], [0.72, [237, 105, 37]], [0.9, [251, 190, 40]], [1, [252, 255, 190]]]);
+const LUT_WAVE = makeLUT([[0, [24, 72, 170]], [0.5, [245, 247, 250]], [1, [200, 40, 40]]]);
+
+// Offscreen-Bilder je Simulation
+for (const s of Object.values(sims)) {
+  s.off = document.createElement("canvas"); s.off.width = s.nxv; s.off.height = s.nyv;
+  s.offCtx = s.off.getContext("2d"); s.img = s.offCtx.createImageData(s.nxv, s.nyv);
+}
+
+function renderField(s) {
+  const d = s.img.data, nxv = s.nxv, nyv = s.nyv;
+  let p = 0;
+  if (view === "level") {
+    const I = s.I, sc = 255 / (DBMAX - DBMIN);
+    for (let k = 0; k < nxv * nyv; k++) {
+      const L = 10 * Math.log10(2 * I[k] + 1e-12);
+      const li = Math.max(0, Math.min(255, Math.round((L - DBMIN) * sc))) * 3;
+      d[p++] = LUT_LVL[li]; d[p++] = LUT_LVL[li + 1]; d[p++] = LUT_LVL[li + 2]; d[p++] = 255;
+    }
+  } else {
+    const u = s.u, nx = s.nx, pad = s.pad;
+    for (let y = 0; y < nyv; y++) {
+      const r = (y + pad) * nx + pad;
+      for (let x = 0; x < nxv; x++) {
+        const v = Math.tanh(u[r + x] * 2.5);
+        const li = Math.round((v + 1) * 127.5) * 3;
+        d[p++] = LUT_WAVE[li]; d[p++] = LUT_WAVE[li + 1]; d[p++] = LUT_WAVE[li + 2]; d[p++] = 255;
+      }
+    }
+  }
+  s.offCtx.putImageData(s.img, 0, 0);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawScene(canvas, s, color) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, P = W / SCENE.W;
+  const fs = Math.round(W / 50);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(s.off, 0, 0, W, canvas.height);
+  const dark = view === "level";
+  // Strasse
+  ctx.save();
+  ctx.strokeStyle = dark ? "rgba(255,255,255,0.35)" : "rgba(60,70,80,0.35)"; ctx.lineWidth = 1.5; ctx.setLineDash([12, 10]);
+  for (const y of [11, 14]) { ctx.beginPath(); ctx.moveTo(0, y * P); ctx.lineTo(W, y * P); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.fillStyle = dark ? "rgba(255,255,255,0.55)" : "rgba(60,70,80,0.6)";
+  ctx.font = `${fs}px system-ui, sans-serif`; ctx.fillText("Strasse", 0.4 * P, 13.7 * P);
+  ctx.restore();
+  // Haus
+  const h = SCENE.house;
+  ctx.fillStyle = "#9c7b5f"; ctx.strokeStyle = "#4e3b2c"; ctx.lineWidth = 2;
+  ctx.fillRect(h.x0 * P, h.y0 * P, (h.x1 - h.x0) * P, (h.y1 - h.y0) * P);
+  ctx.strokeRect(h.x0 * P, h.y0 * P, (h.x1 - h.x0) * P, (h.y1 - h.y0) * P);
+  ctx.fillStyle = "#fff"; ctx.font = `600 ${Math.round(fs * 1.3)}px system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("Haus", (h.x0 + h.x1) / 2 * P, (h.y0 + h.y1) / 2 * P + fs * 0.45);
+  // Auto
+  const cx = SCENE.car.x * P, cy = SCENE.car.y * P;
+  ctx.fillStyle = "#dfe7ef"; ctx.strokeStyle = "#2b3440"; ctx.lineWidth = 2;
+  roundRect(ctx, cx - 2.2 * P, cy - 0.9 * P, 4.4 * P, 1.8 * P, 0.45 * P); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#6c7a89"; roundRect(ctx, cx - 0.2 * P, cy - 0.7 * P, 1.3 * P, 1.4 * P, 0.25 * P); ctx.fill();
+  ctx.fillStyle = dark ? "#fff" : "#1b2430"; ctx.font = `600 ${fs}px system-ui, sans-serif`;
+  ctx.fillText("Lärmquelle", cx, cy + 1.6 * P);
+  // Mikrofon
+  const mx = mic.x * P, my = mic.y * P, r = Math.max(8, P * 0.35);
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.strokeStyle = color; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(mx, my, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(mx - r * 1.7, my); ctx.lineTo(mx + r * 1.7, my); ctx.moveTo(mx, my - r * 1.7); ctx.lineTo(mx, my + r * 1.7); ctx.stroke();
+  const L = s.levelAt(mic.x, mic.y);
+  const txt = (L > -99 ? Math.round(L) : "–") + " dB";
+  ctx.font = `700 ${Math.round(fs * 1.15)}px system-ui, sans-serif`;
+  const tw = ctx.measureText(txt).width + 12;
+  let tx = mx + r + 6; if (tx + tw > W - 4) tx = mx - r - 6 - tw;
+  ctx.fillStyle = "rgba(255,255,255,0.92)"; roundRect(ctx, tx, my - fs * 0.85, tw, fs * 1.7, 5); ctx.fill();
+  ctx.fillStyle = color; ctx.textAlign = "left"; ctx.fillText(txt, tx + 6, my + fs * 0.42);
+  // Massstab und Wellenlänge
+  const y0 = canvas.height - fs * 1.2;
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; roundRect(ctx, W - 6.0 * P, y0 - fs * 1.9, 5.6 * P, fs * 2.7, 6); ctx.fill();
+  const x5 = W - 5.7 * P;
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x5, y0); ctx.lineTo(x5 + 5 * P, y0); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = `600 ${fs}px system-ui, sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("5 m", x5 + 2.5 * P, y0 - fs * 0.5);
+  // Wellenlängen-Balken links unten (zum Vergleich mit der Hausgrösse)
+  const lw = s.lambda * P;
+  const bx = 0.5 * P, by = canvas.height - fs * 1.2;
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; roundRect(ctx, bx - 0.3 * P, by - fs * 1.9, Math.max(lw, 2.2 * P) + 0.6 * P, fs * 2.7, 6); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + lw, by); ctx.moveTo(bx, by - 5); ctx.lineTo(bx, by + 5); ctx.moveTo(bx + lw, by - 5); ctx.lineTo(bx + lw, by + 5); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+  ctx.fillText("λ = " + fmtLen(s.lambda), bx, by - fs * 0.5);
+}
+
+function fmtLen(m) { return m >= 1 ? m.toFixed(1).replace(".", ".") + " m" : Math.round(m * 100) + " cm"; }
+
+// ======================= Bedienung =======================
+const $ = id => document.getElementById(id);
+const cLow = $("cLow"), cHigh = $("cHigh");
+
+function segInit(id, cb) {
+  const seg = $(id);
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    seg.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b)); cb(b.dataset.v);
+  }));
+}
+segInit("layoutSeg", v => { layout = v; applyLayout(); });
+segInit("whichSeg", v => { which = v; applyLayout(); });
+segInit("viewSeg", v => { view = v; applyView(); });
+
+function applyLayout() {
+  $("whichSeg").classList.toggle("hidden", layout !== "single");
+  const showLow = layout === "side" || which === "low", showHigh = layout === "side" || which === "high";
+  $("sceneLow").hidden = !showLow; $("sceneHigh").hidden = !showHigh;
+  const big = layout === "single";
+  cLow.width = big ? 960 : 720; cLow.height = big ? 640 : 480;
+  cHigh.width = cLow.width; cHigh.height = cLow.height;
+  document.querySelector(".views").style.maxWidth = big ? "calc(70vh * 1.5 + 30px)" : "calc(62vh * 1.5 * 2 + 60px)";
+}
+
+function applyView() {
+  $("viewHint").textContent = view === "level"
+    ? "Farbe = Lautstärke, gemittelt über einige Schwingungen. Hell heisst laut, dunkel heisst leise."
+    : "Momentaufnahme der Schallwelle: rot = Überdruck, blau = Unterdruck (stark verlangsamt).";
+  drawLegend();
+}
+
+function drawLegend() {
+  const lg = $("legend");
+  if (view === "level") {
+    lg.innerHTML = '<span>leise</span><canvas id="lgc" width="260" height="16"></canvas><span>laut</span><span id="lgdb"></span>';
+    const c = $("lgc"), x = c.getContext("2d");
+    for (let i = 0; i < 260; i++) { const li = Math.round(i / 259 * 255) * 3; x.fillStyle = `rgb(${LUT_LVL[li]},${LUT_LVL[li + 1]},${LUT_LVL[li + 2]})`; x.fillRect(i, 0, 1, 16); }
+    $("lgdb").textContent = `Skala: ${DBMIN} dB … ${DBMAX >= 0 ? "+" : ""}${DBMAX} dB (0 dB = 1 m neben dem Auto)`;
+  } else {
+    lg.innerHTML = '<span>Unterdruck</span><canvas id="lgc" width="260" height="16"></canvas><span>Überdruck</span>';
+    const c = $("lgc"), x = c.getContext("2d");
+    for (let i = 0; i < 260; i++) { const li = Math.round(i / 259 * 255) * 3; x.fillStyle = `rgb(${LUT_WAVE[li]},${LUT_WAVE[li + 1]},${LUT_WAVE[li + 2]})`; x.fillRect(i, 0, 1, 16); }
+  }
+}
+
+function setMicFromEvent(e) {
+  const c = e.currentTarget, r = c.getBoundingClientRect();
+  const xm = (e.clientX - r.left) / r.width * SCENE.W, ym = (e.clientY - r.top) / r.height * SCENE.H;
+  if (xm < 0.3 || xm > SCENE.W - 0.3 || ym < 0.3 || ym > SCENE.H - 0.3) return;
+  const h = SCENE.house;
+  if (xm > h.x0 - 0.3 && xm < h.x1 + 0.3 && ym > h.y0 - 0.3 && ym < h.y1 + 0.3) return;
+  mic.x = xm; mic.y = ym;
+  if ($("dlg").open) fillDialog();
+}
+for (const c of [cLow, cHigh]) {
+  c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); setMicFromEvent(e); });
+  c.addEventListener("pointermove", e => { if (e.buttons) setMicFromEvent(e); });
+}
+
+// Frequenzen
+function updateFreqLabels() {
+  $("fLowOut").textContent = sims.low.f + " Hz (λ = " + fmtLen(sims.low.lambda) + ")";
+  $("fHighOut").textContent = sims.high.f + " Hz (λ = " + fmtLen(sims.high.lambda) + ")";
+  $("ttlLow").textContent = "· " + sims.low.f + " Hz · λ = " + fmtLen(sims.low.lambda);
+  $("ttlHigh").textContent = "· " + sims.high.f + " Hz · λ = " + fmtLen(sims.high.lambda);
+}
+function setFreqs(fl, fh) {
+  if (fl !== sims.low.f) sims.low.setFrequency(fl);
+  if (fh !== sims.high.f) sims.high.setFrequency(fh);
+  $("fLow").value = fl; $("fHigh").value = fh; updateFreqLabels();
+  if (paused) setPaused(false);
+}
+$("fEnable").addEventListener("change", e => {
+  const on = e.target.checked;
+  $("fLow").disabled = !on; $("fHigh").disabled = !on; $("couple").disabled = !on;
+  $("coupleLbl").classList.toggle("disabled", !on);
+});
+$("fLow").addEventListener("input", e => {
+  let fl = +e.target.value;
+  if ($("couple").checked) { fl = Math.min(fl, 80); fl = Math.max(fl, 20); setFreqs(fl, fl * 10); }
+  else setFreqs(fl, sims.high.f);
+});
+$("fHigh").addEventListener("input", e => {
+  let fh = +e.target.value;
+  if ($("couple").checked) { fh = Math.max(200, Math.min(800, Math.round(fh / 10) * 10)); setFreqs(fh / 10, fh); }
+  else setFreqs(sims.low.f, fh);
+});
+$("couple").addEventListener("change", e => {
+  if (e.target.checked) { const fl = Math.max(20, Math.min(80, sims.low.f)); setFreqs(fl, fl * 10); }
+});
+$("absorb").addEventListener("change", e => { sims.low.setAbsorb(e.target.checked); sims.high.setAbsorb(e.target.checked); if (paused) setPaused(false); });
+$("restart").addEventListener("click", () => { sims.low.reset(); sims.high.reset(); setPaused(false); });
+
+// Mikrofonanzeige
+const BARMIN = -50, BARMAX = 0;
+function updateMeters() {
+  const Ll = sims.low.levelAt(mic.x, mic.y), Lh = sims.high.levelAt(mic.x, mic.y);
+  const pct = L => Math.max(0, Math.min(100, (L - BARMIN) / (BARMAX - BARMIN) * 100)) + "%";
+  const f = L => L > -99 ? (L >= 0 ? "+" : "−") + Math.abs(L).toFixed(0) + " dB" : "–";
+  $("mLowVal").textContent = f(Ll); $("mHighVal").textContent = f(Lh);
+  $("mLowBar").style.width = pct(Ll); $("mHighBar").style.width = pct(Lh);
+  $("micLowTxt").textContent = "Mikrofon: " + f(Ll); $("micHighTxt").textContent = "Mikrofon: " + f(Lh);
+  const d = Ll - Lh;
+  $("mDiff").innerHTML = (Ll > -99 && Lh > -99)
+    ? (Math.abs(d) < 1.5 ? "Beide Töne kommen etwa <b>gleich laut</b> an."
+       : `Der ${d > 0 ? "tiefe" : "hohe"} Ton ist hier <b>${Math.abs(d).toFixed(0)} dB lauter</b>.`)
+    : "–";
+  audioUpdate(Ll, Lh);
+}
+
+// Pop-up
+function fillDialog() {
+  const D = detour(mic.x, mic.y);
+  const rows = [];
+  const free = s => -10 * Math.log10(D.direct);   // freies Feld (Linienquelle): −3 dB pro Abstandsverdoppelung
+  if (D.delta < 0.01) {
+    $("dlgTable").innerHTML = "<tr><td>Das Mikrofon sieht das Auto direkt. Es gibt keinen Umweg und keinen Schatten.</td></tr>";
+    return;
+  }
+  rows.push(`<tr><th></th><th>Tiefer Ton</th><th>Hoher Ton</th></tr>`);
+  rows.push(`<tr><td>Umweg δ</td><td colspan="2" style="text-align:center">${D.delta.toFixed(2)} m</td></tr>`);
+  rows.push(`<tr><td>Wellenlänge λ</td><td>${fmtLen(sims.low.lambda)}</td><td>${fmtLen(sims.high.lambda)}</td></tr>`);
+  rows.push(`<tr><td>Umweg in Wellenlängen δ/λ</td><td>${(D.delta / sims.low.lambda).toFixed(2)}</td><td>${(D.delta / sims.high.lambda).toFixed(2)}</td></tr>`);
+  const mk = s => 10 * Math.log10(3 + 40 * D.delta / s.lambda);
+  rows.push(`<tr><td>Dämpfung nach Faustformel</td><td>${mk(sims.low).toFixed(0)} dB</td><td>${mk(sims.high).toFixed(0)} dB</td></tr>`);
+  const sim = s => free(s) - s.levelAt(mic.x, mic.y);
+  rows.push(`<tr><td>Dämpfung in der Simulation*</td><td>${sim(sims.low).toFixed(0)} dB</td><td>${sim(sims.high).toFixed(0)} dB</td></tr>`);
+  $("dlgTable").innerHTML = rows.join("") +
+    `<tr><td colspan="3" style="text-align:left;color:var(--muted);font-size:12px;border:0">* Unterschied zur Lautstärke, die ohne Haus an dieser Stelle herrschen würde.</td></tr>`;
+}
+$("moreLink").addEventListener("click", () => { fillDialog(); $("dlg").showModal(); });
+$("dlgClose").addEventListener("click", () => $("dlg").close());
+
+// ======================= Ton (Web Audio) =======================
+let audio = null;
+function startAudio() {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const len = 2 * ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const noise = () => { const n = ac.createBufferSource(); n.buffer = buf; n.loop = true; n.start(); return n; };
+  // Brummen: Motor (Sägezahn) + tiefes Rauschen
+  const gLow = ac.createGain(); gLow.gain.value = 0;
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 280; lp.Q.value = 0.8;
+  const osc = ac.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 42; const og = ac.createGain(); og.gain.value = 0.35;
+  osc.connect(og).connect(lp); noise().connect(lp); osc.start();
+  lp.connect(gLow);
+  // Zischen: Reifen- und Windrauschen
+  const gHigh = ac.createGain(); gHigh.gain.value = 0;
+  const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+  const pk = ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 4000; pk.gain.value = 4;
+  noise().connect(hp).connect(pk).connect(gHigh);
+  const master = ac.createGain(); master.gain.value = 0.6;
+  gLow.connect(master); gHigh.connect(master); master.connect(ac.destination);
+  audio = { ac, gLow, gHigh };
+}
+function audioUpdate(Ll, Lh) {
+  if (!audio) return;
+  const ref = -8;
+  const g = L => Math.min(1.6, Math.pow(10, (L - ref) / 20));
+  const t = audio.ac.currentTime;
+  audio.gLow.gain.setTargetAtTime(0.9 * g(Ll), t, 0.08);
+  audio.gHigh.gain.setTargetAtTime(0.22 * g(Lh), t, 0.08);
+}
+$("soundBtn").addEventListener("click", () => {
+  const b = $("soundBtn");
+  if (!audio) { startAudio(); b.textContent = "🔇 Ton ausschalten"; b.classList.add("on"); return; }
+  if (audio.ac.state === "running") { audio.ac.suspend(); b.textContent = "🔊 Verkehrsgeräusch anhören"; b.classList.remove("on"); }
+  else { audio.ac.resume(); b.textContent = "🔇 Ton ausschalten"; b.classList.add("on"); }
+});
+
+// ======================= Hauptschleife =======================
+let msPerHigh = 1.5, nHigh = 8, frameNo = 0;
+// Anhalten: manuell, mit der Leertaste oder automatisch nach 2 Minuten ohne Bedienung
+const IDLE_MS = 120000;
+let paused = false, autoPaused = false, dirty = true, lastActivity = performance.now();
+function setPaused(p, auto = false) {
+  paused = p; autoPaused = p && auto; dirty = true;
+  if (!p) lastActivity = performance.now();
+  const b = $("pauseBtn");
+  b.textContent = p ? "▶ Simulation fortsetzen" : "⏸ Simulation anhalten";
+  b.classList.toggle("on", p);
+  $("pauseHint").textContent = p
+    ? (auto ? "Automatisch angehalten, weil 2 Minuten nichts bedient wurde." : "Angehalten. Das Mikrofon lässt sich weiterhin verschieben.")
+    : "Hält nach 2 Minuten ohne Bedienung automatisch an. Leertaste: anhalten/weiter.";
+}
+$("pauseBtn").addEventListener("click", () => setPaused(!paused));
+for (const ev of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchstart"])
+  document.addEventListener(ev, () => { lastActivity = performance.now(); dirty = true; }, { passive: true });
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.target.tagName === "BUTTON" || (e.target.tagName === "INPUT" && e.target.type === "text")) return;
+  e.preventDefault(); setPaused(!paused);
+});
+
+function drawPausedBadge(canvas) {
+  const ctx = canvas.getContext("2d"), W = canvas.width, fs = Math.round(W / 45);
+  const txt = autoPaused ? "⏸ Automatisch angehalten" : "⏸ Angehalten";
+  ctx.font = `600 ${fs}px system-ui, sans-serif`;
+  const tw = ctx.measureText(txt).width + 24;
+  ctx.fillStyle = "rgba(0,0,0,0.6)"; roundRect(ctx, (W - tw) / 2, 12, tw, fs * 1.9, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(txt, W / 2, 12 + fs * 1.3); ctx.textAlign = "left";
+}
+
+function frame() {
+  if (!paused && performance.now() - lastActivity > IDLE_MS) setPaused(true, true);
+  if (paused && !dirty) { requestAnimationFrame(frame); return; }
+  if (paused) { dirty = false; }
+  else {
+  // Beide Simulationen laufen mit derselben simulierten Zeit: 4 feine Schritte = 1 grober Schritt
+  const t0 = performance.now();
+  for (let k = 0; k < nHigh; k += 4) {
+    for (let j = 0; j < 4; j++) sims.high.step();
+    sims.low.step();
+  }
+  const ms = performance.now() - t0;
+  msPerHigh = 0.9 * msPerHigh + 0.1 * ms / nHigh;
+  nHigh = Math.max(4, Math.min(48, 4 * Math.floor(11 / msPerHigh / 4)));
+  }
+  const showLow = !$("sceneLow").hidden, showHigh = !$("sceneHigh").hidden;
+  if (showLow) { renderField(sims.low); drawScene(cLow, sims.low, getComputedStyle(document.body).getPropertyValue("--low").trim() || "#e8590c"); }
+  if (showHigh) { renderField(sims.high); drawScene(cHigh, sims.high, getComputedStyle(document.body).getPropertyValue("--high").trim() || "#7048e8"); }
+  if (paused) { if (showLow) drawPausedBadge(cLow); if (showHigh) drawPausedBadge(cHigh); }
+  if (paused || frameNo++ % 6 === 0) { updateMeters(); if ($("dlg").open) fillDialog(); }
+  requestAnimationFrame(frame);
+}
+
+updateFreqLabels(); applyLayout(); applyView();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

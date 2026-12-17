@@ -24,6 +24,10 @@ Simulationen
 
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
 
+* [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) ([Quelltext](Laufband_Flughafen.html))
+
+  Kinematik: Addition von Geschwindigkeiten in einer Dimension. Eine Person (Strichmännchen) steht oder geht auf einem fahrenden Laufband, Seitenansicht mit einer Skala von 10 m im Bodensystem. Die Geschwindigkeit des Bandes v_L (gegenüber dem Boden) und der Person v_P (gegenüber dem Band) sind einstellbar, auch negativ. Die Vektoraddition v_res = v_L + v_P wird mit Pfeilen in den Farben von Band und Person dargestellt. Optional misst eine Stoppuhr die Zeit für 10 m, und Sekundenmarken zeigen die Position der Person gegenüber dem Boden und gegenüber dem Band.
+
 
 Dokumentation
 -------------

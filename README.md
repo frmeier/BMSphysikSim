@@ -11,7 +11,7 @@ Inhalt
 * [Simulationen](#simulationen)
   * [Thermodynamik](#thermodynamik): [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) · [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) · [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html)
   * [Kinematik](#kinematik): [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) · [Aufschlag beim Tennis](https://frmeier.github.io/BMSphysikSim/Tennis_Aufschlag.html)
-  * [Schwingungen und Wellen](#schwingungen-und-wellen): [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html)
+  * [Schwingungen und Wellen](#schwingungen-und-wellen): [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) · [Schall um die Hausecke](https://frmeier.github.io/BMSphysikSim/Schall_um_die_Ecke.html)
 * [Dokumentation](#dokumentation)
 * [Hintergrund](#hintergrund)
 * [Lizenz](#lizenz)
@@ -51,6 +51,12 @@ Simulationen
 * [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) ([Quelltext](Huygens_Wellenwanne.html))
 
   Eine einfache Simulation einer Wellenwanne. Links ist ein Wellengenerator, der ebene Wellen nach rechts aussendet. Als Option kann ein Spalt mit variabler Breite eingefügt werden, so dass man die Erzeugung der Kreiswellen erkennen kann. Auch ein Doppelspalt ist möglich. Die Situation ist stark vereinfacht, um das Prinzip zu verdeutlichen.
+
+* [Schall um die Hausecke](https://frmeier.github.io/BMSphysikSim/Schall_um_die_Ecke.html) ([Quelltext](Schall_um_die_Ecke.html))
+
+  Beugung von Schall an einer Hausecke, Draufsicht auf ein Haus (Rechteck) mit einem Auto als Lärmquelle. Zwei getrennte Simulationen mit einem tiefen (50 Hz, λ ≈ 7 m) und einem hohen Ton (500 Hz, λ ≈ 70 cm) laufen gleichzeitig, wahlweise nebeneinander oder zum Umschalten. Angezeigt wird entweder die gemittelte Lautstärke als Farbkarte in dB oder ein Momentbild der Wellen. Ein verschiebbares Mikrofon zeigt die Pegel beider Töne. Ein synthetisches Verkehrsgeräusch aus Brummen und Zischen wird so gewichtet abgespielt, wie die beiden Töne am Mikrofon ankommen. Hinter dem Haus klingt es dadurch hörbar dumpf. Die Frequenzen lassen sich optional ändern (gekoppelt im Verhältnis 1:10 oder unabhängig), die Hauswand kann reflektierend oder schallschluckend sein. Ein als weiterführend markiertes Pop-up erklärt die Rolle des Umwegs im Vergleich zur Wellenlänge und vergleicht mit einer Faustformel für Lärmschutzwände.
+
+  Diese Simulation ist als Ergänzung zur Abbildung 17.13 «Schallquelle und Schallausbreitung» in Mäder/Kamber, _Physik für die Berufsmaturität_, 4. Auflage 2025, hep Verlag Bern, entstanden.
 
 Dokumentation
 -------------

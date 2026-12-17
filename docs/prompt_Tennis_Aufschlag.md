@@ -41,7 +41,7 @@ Umgesetzt wurde:
 - **Ausgang des Wurfs:** Trifft der Ball das Netz, fällt er daran herunter. Sonst springt er angedeutet ab und verlässt das Bild. Die Meldung lautet «Ball im Netz», «gültig» oder «Aus».
 - **Deine Resultate:** Eingabefelder für a) bis d), geprüft gegen die Aufgabe mit dem aktuellen h₀. Toleranz: 1 % bei a) und d), ±0,015 m bei b), ±0,3° bei c).
   - Bei b) gilt sowohl der Abstand zur Netzkante als auch die Höhe über dem Boden.
-  - Bei c) ist −13,5° die Referenz. +13,5° gilt als richtig, dazu kommt ein Hinweis auf die Vorzeichenkonvention. Der Winkel zur Senkrechten wird mit einem Hinweis als falsch gewertet.
+  - Bei c) ist −13,5° die Referenz. +13,5° gilt als richtig, mit gelbem Häkchen und einem Hinweis auf die Vorzeichenkonvention. Der Winkel zur Senkrechten wird mit einem Hinweis als falsch gewertet.
 - **Freischalten:** Jedes richtige Resultat schaltet die passende Messung für alle folgenden Würfe frei:
   - a) Flugzeit und Auftreffpunkt
   - b) Bemassung der Höhe beim Netz

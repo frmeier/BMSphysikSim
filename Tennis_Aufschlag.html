@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aufschlag beim Tennis – horizontaler Wurf</title>
+<style>
+  :root{
+    --ink:#1f2937; --muted:#6b7280; --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+    --trail:#d62828; --vx:#1d4ed8; --vz:#15803d; --v:#7c3aed; --ok:#15803d; --bad:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(380px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .wide{grid-column:1/-1}
+  svg{display:block;width:100%;height:auto}
+  #scene text{paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+  #verdict{margin-top:6px;font-size:1rem;min-height:1.4em;font-variant-numeric:tabular-nums}
+  #verdict .ok{color:var(--ok);font-weight:700} #verdict .bad{color:var(--bad);font-weight:700}
+  #measure{color:var(--muted);font-size:.95rem;font-variant-numeric:tabular-nums;min-height:1.3em}
+  .stack{display:grid;gap:14px;align-content:start}
+  h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:6px 0}
+  .row input[type=range]{grid-column:1/-1;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;min-width:6em}
+  input[type=range]{width:100%}
+  input.num{font:inherit;width:6.5em;padding:4px 8px;border:1px solid #9ca3af;border-radius:6px;text-align:right;
+            font-variant-numeric:tabular-nums}
+  input.num.invalid{border-color:var(--bad);background:#fef2f2}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  .note{font-size:.85rem;color:var(--muted)}
+  label.chk{display:block;margin:5px 0}
+  .hidden{display:none !important}
+  table.check{border-collapse:collapse;width:100%}
+  table.check td{padding:6px 4px;vertical-align:middle;border-top:1px solid #eee}
+  table.check td.q{width:1.6em;font-weight:700}
+  table.check td.in{white-space:nowrap;text-align:right}
+  table.check td.st{font-size:.92rem;width:45%}
+  .st .ok{color:var(--ok);font-weight:600} .st .bad{color:var(--bad);font-weight:600}
+  .st .hint{color:var(--muted);display:block;font-size:.85rem}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aufschlag beim Tennis – horizontaler Wurf</h1>
+  <div class="sub">Die Spielerin schlägt den Ball auf der Höhe h₀ horizontal mit der Geschwindigkeit v₀ auf. Wie schnell darf der Ball höchstens sein, damit er genau auf der Servicelinie landet?</div>
+</header>
+
+<main>
+  <section class="card wide">
+    <svg id="scene" aria-label="Seitenansicht eines Tennisplatzes mit Aufschlag"></svg>
+    <div id="verdict"></div>
+    <div id="measure"></div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h3>Aufschlag</h3>
+      <label class="row"><span>Abschlaggeschwindigkeit v₀</span>
+        <span><input class="num" id="v0in" type="text" inputmode="decimal" value="0" autocomplete="off"> m/s</span></label>
+      <div class="row hidden" id="v0row">
+        <input type="range" id="v0" min="0" max="40" step="0.1" value="0">
+      </div>
+      <div class="note" id="v0note">Trage deinen berechneten Wert ein. Danach erscheint ein Regler zum Ausprobieren.</div>
+      <div class="buttons">
+        <button id="b_serve" class="primary">Aufschlag</button>
+        <button id="b_clear">Spuren löschen</button>
+      </div>
+      <label class="row"><span>Zeitlupe</span>
+        <select id="slow">
+          <option value="1">1 × (Echtzeit)</option>
+          <option value="0.25" selected>¼ ×</option>
+          <option value="0.1">1/10 ×</option>
+        </select></label>
+      <div class="note">Leertaste: Aufschlag. Die Punkte auf der Spur haben einen zeitlichen Abstand von 0,05 s.</div>
+    </section>
+    <section class="card">
+      <h3>Weiterführend</h3>
+      <label class="chk"><input type="checkbox" id="c_h0"> Aufschlaghöhe h₀ ändern</label>
+      <label class="row hidden" id="h0row"><span>h₀</span><output id="h0_o"></output>
+        <input type="range" id="h0" min="1.8" max="3.5" step="0.05" value="2.2"></label>
+      <label class="chk"><input type="checkbox" id="c_true"> massstäblich darstellen (ohne Überhöhung)</label>
+    </section>
+  </div>
+
+  <section class="card">
+    <h3>Deine Resultate</h3>
+    <div class="note" id="refnote"></div>
+    <table class="check">
+      <tr><td class="q">a)</td><td>maximale Geschwindigkeit v₀</td>
+          <td class="in"><input class="num" id="ra" type="text" inputmode="decimal" autocomplete="off"> m/s</td><td class="st" id="sa"></td></tr>
+      <tr><td class="q">b)</td><td>Höhe über dem Netz</td>
+          <td class="in"><input class="num" id="rb" type="text" inputmode="decimal" autocomplete="off"> m</td><td class="st" id="sb"></td></tr>
+      <tr><td class="q">c)</td><td>Auftreffwinkel</td>
+          <td class="in"><input class="num" id="rc" type="text" inputmode="decimal" autocomplete="off"> °</td><td class="st" id="sc"></td></tr>
+      <tr><td class="q">d)</td><td>Geschwindigkeit beim Aufprall</td>
+          <td class="in"><input class="num" id="rd" type="text" inputmode="decimal" autocomplete="off"> m/s</td><td class="st" id="sd"></td></tr>
+    </table>
+    <div class="note" style="margin-top:8px">Ein richtiges Resultat schaltet in der Simulation die passende Messung frei:
+      a) Flugzeit und Auftreffpunkt, b) Höhe beim Netz, c) Winkel beim Aufprall, d) Geschwindigkeitsvektor beim Aufprall.
+      Winkel wie im Einheitskreis: gemessen ab der positiven x-Achse, im Gegenuhrzeigersinn positiv.</div>
+  </section>
+</main>
+
+<footer>
+  Modell: horizontaler Wurf ohne Luftwiderstand, Ball als Massenpunkt, g = 9,81 m/s². Netzhöhe in der Platzmitte 0,915 m (an den Seiten 1,06 m).
+  Masse des Platzes: Grundlinie bis Netz 11,885 m, Netz bis Servicelinie 6,40 m, Länge 23,77 m.
+  Der Absprung nach dem Aufprall ist nur angedeutet. Die Spielerin ist ein Symbol und nicht massstäblich.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Physik und Platz ---------- */
+const G = 9.81, XN = 11.885, HN = 0.915, XS = XN + 6.40, XB = 23.77;
+const STROBE = 0.05;                 // Zeitabstand der Stroboskop-Punkte in s
+
+/* ---------- Darstellung ---------- */
+const SX = 35, X0 = 95;              // Pixel pro m horizontal, Pixel für x = 0
+const XVIEW = (1000 - X0) / SX + 0.3;
+let SY = 3 * SX;                     // Pixel pro m vertikal (Überhöhung 3)
+const X = x => X0 + x * SX;
+const Y = z => -z * SY;
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 1) {
+  const s = Math.abs(x).toFixed(d);
+  return (x < 0 && Number(s) !== 0 ? '−' : '') + s.replace('.', ',');
+}
+function parseNum(s) {
+  s = String(s).trim().replace(/\s/g, '').replace('−', '-').replace(',', '.');
+  if (s === '' || !/^[-+]?\d*\.?\d+$/.test(s)) return null;
+  return Number(s);
+}
+
+/* ---------- Wurf ---------- */
+function makeShot(v0, h0) {
+  const tI = Math.sqrt(2 * h0 / G);
+  const sh = { v0, h0, tI, xI: v0 * tI, net: false, tn: null, zN: null };
+  if (v0 > 0 && v0 * tI > XN) {
+    sh.tn = XN / v0;
+    sh.zN = h0 - G * sh.tn ** 2 / 2;
+    sh.net = sh.zN < HN;
+  }
+  if (sh.net) {
+    const vz = G * sh.tn;
+    sh.tf = (-vz + Math.sqrt(vz * vz + 2 * G * sh.zN)) / G;   // Fall entlang des Netzes
+    sh.end = sh.tn + sh.tf + 0.3;
+  } else {
+    sh.bvx = 0.8 * v0; sh.bvz = 0.55 * G * tI;                // angedeuteter Absprung
+    let tb = 2 * sh.bvz / G;
+    if (sh.bvx > 0) tb = Math.min(tb, (XVIEW - sh.xI) / sh.bvx);
+    sh.end = tI + Math.max(tb, 0);
+  }
+  sh.dots = [];
+  const tDots = sh.net ? sh.tn : tI;
+  for (let k = 0; k * STROBE <= tDots + 1e-9; k++) sh.dots.push(k * STROBE);
+  if (!sh.net) sh.dots.push(tI);                              // Auftreffpunkt
+  return sh;
+}
+function shotPos(sh, t) {
+  t = Math.max(0, Math.min(t, sh.end));
+  if (sh.net && t >= sh.tn) {
+    const u = Math.min(t - sh.tn, sh.tf);
+    return { x: XN - 0.08, z: Math.max(0, sh.zN - G * sh.tn * u - G * u * u / 2) };
+  }
+  if (t <= sh.tI) return { x: sh.v0 * t, z: sh.h0 - G * t * t / 2 };
+  const u = t - sh.tI;
+  return { x: sh.xI + sh.bvx * u, z: Math.max(0, sh.bvz * u - G * u * u / 2) };
+}
+function trailPath(sh, t) {
+  const pts = [];
+  const breaks = [sh.net ? sh.tn : sh.tI].filter(b => b !== null && b < t);
+  for (let s = 0; s < t; s += 0.008) {
+    for (const b of breaks) if (s < b && s + 0.008 > b) pts.push(shotPos(sh, b));
+    pts.push(shotPos(sh, s));
+  }
+  pts.push(shotPos(sh, t));
+  return pts.map(p => `${X(p.x).toFixed(1)},${Y(p.z).toFixed(1)}`).join(' ');
+}
+
+/* ---------- Strichmännchen ---------- */
+// Figurkoordinaten in "Figur-Metern", y nach oben; Richtung a: 0 = nach unten, positiv = nach vorn drehen
+const dir = a => [Math.sin(a), -Math.cos(a)];
+const add = (p, a, l) => [p[0] + l * dir(a)[0], p[1] + l * dir(a)[1]];
+const BODY = { thigh: .46, shin: .46, hip: .9, torso: .52, neck: .09, head: .12, ua: .30, fa: .28, grip: .24, rk: .42 };
+const POSES = {   // r1..r3: Oberarm, Unterarm, Schläger (rechts), l1,l2: linker Arm, lean: Rumpfneigung
+  idle:   { r1: -0.25, r2: -0.10, r3: 0.20,  l1: 0.35, l2: 1.25, lean: 0.00 },
+  trophy: { r1: -2.30, r2: -0.45, r3: -0.25, l1: 3.00, l2: 3.05, lean: -0.15 },
+  hit:    { r1: -3.35, r2: -3.40, r3: -3.50, l1: 1.10, l2: 0.90, lean: 0.10 },
+  follow: { r1: -5.40, r2: -5.75, r3: -6.05, l1: 0.25, l2: 0.40, lean: 0.30 },
+};
+POSES.idle2 = { ...POSES.idle, r1: POSES.idle.r1 - 2 * Math.PI, r2: POSES.idle.r2 - 2 * Math.PI, r3: POSES.idle.r3 - 2 * Math.PI };
+const T_HIT = 1.1;                   // Dauer von der Ausholbewegung bis zum Treffpunkt (Anzeigezeit in s)
+const T_RELEASE = 0.4;               // Ball verlässt die linke Hand
+const KEYS = [[0, 'idle'], [0.8, 'trophy'], [T_HIT, 'hit'], [1.45, 'follow'], [2.3, 'idle2']];
+const ease = u => u * u * (3 - 2 * u);
+function poseAt(tau) {
+  if (tau <= 0) return POSES.idle;
+  for (let i = 0; i < KEYS.length - 1; i++) {
+    const [ta, a] = KEYS[i], [tb, b] = KEYS[i + 1];
+    if (tau <= tb) {
+      const u = ease((tau - ta) / (tb - ta)), p = {};
+      for (const k in POSES[a]) p[k] = POSES[a][k] + (POSES[b][k] - POSES[a][k]) * u;
+      return p;
+    }
+  }
+  return POSES.idle2;
+}
+function skeleton(p, lift) {         // lift: Anheben der Hüfte in Figur-Metern (negativ = in die Knie)
+  const B = BODY, hip = [0, B.hip + lift];
+  const sh = [hip[0] + B.torso * Math.sin(p.lean), hip[1] + B.torso * Math.cos(p.lean)];
+  const head = [sh[0] + (B.neck + B.head) * Math.sin(p.lean), sh[1] + (B.neck + B.head) * Math.cos(p.lean)];
+  const el = add(sh, p.r1, B.ua), hand = add(el, p.r2, B.fa), rTip = add(hand, p.r3, B.grip);
+  const rC = add(hand, p.r3, B.grip + B.rk / 2);
+  const lel = add(sh, p.l1, B.ua), lhand = add(lel, p.l2, B.fa);
+  const legs = [-0.2, 0.13].map(fx => {
+    const L = B.thigh + B.shin, dx = fx - hip[0], dy = 0 - hip[1], d = Math.hypot(dx, dy);
+    if (d >= L - 1e-6) {             // Beine gestreckt (Sprung)
+      const k = [hip[0] + dx / d * B.thigh, hip[1] + dy / d * B.thigh];
+      return [k, [hip[0] + dx / d * L, hip[1] + dy / d * L]];
+    }
+    const base = Math.atan2(dy, dx);
+    const beta = Math.acos((B.thigh ** 2 + d * d - B.shin ** 2) / (2 * B.thigh * d));
+    const k1 = [hip[0] + B.thigh * Math.cos(base + beta), hip[1] + B.thigh * Math.sin(base + beta)];
+    const k2 = [hip[0] + B.thigh * Math.cos(base - beta), hip[1] + B.thigh * Math.sin(base - beta)];
+    return [k1[0] > k2[0] ? k1 : k2, [fx, 0]];   // Knie nach vorn
+  });
+  return { hip, sh, head, el, hand, rTip, rC, lel, lhand, legs };
+}
+const CS = skeleton(POSES.hit, 0).rC;          // Treffpunkt im Stand
+let F = 1, HX = 0;                              // Skalierung der Figur, Bildschirm-x der Hüfte
+function layoutFigure() {
+  F = SY * 2.2 / CS[1];                          // im Stand trifft die Figur genau auf 2,20 m
+  HX = X(0) - CS[0] * F;
+}
+const fx = p => HX + p[0] * F, fy = p => -p[1] * F;
+function figureSVG(sk) {
+  const lw = Math.max(1.6, 0.045 * F).toFixed(2), col = '#1f2937';
+  const pl = (pts, extra = '') => `<polyline points="${pts.map(q => fx(q).toFixed(1) + ',' + fy(q).toFixed(1)).join(' ')}"
+     fill="none" stroke="${col}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+  let s = '';
+  s += pl([sk.hip, sk.legs[0][0], sk.legs[0][1]], ' opacity=".5"');
+  s += pl([sk.sh, sk.lel, sk.lhand], ' opacity=".5"');
+  s += pl([sk.hip, sk.legs[1][0], sk.legs[1][1]]);
+  s += pl([sk.hip, sk.sh]);
+  // Schläger
+  const ang = Math.atan2(-(sk.rC[1] - sk.hand[1]), sk.rC[0] - sk.hand[0]) * 180 / Math.PI;
+  s += `<line x1="${fx(sk.hand)}" y1="${fy(sk.hand)}" x2="${fx(sk.rTip)}" y2="${fy(sk.rTip)}" stroke="#6b4f2a" stroke-width="${(lw * 0.9).toFixed(2)}" stroke-linecap="round"/>`;
+  s += `<ellipse cx="${fx(sk.rC)}" cy="${fy(sk.rC)}" rx="${(BODY.rk / 2 * F).toFixed(1)}" ry="${(0.13 * F).toFixed(1)}"
+          transform="rotate(${ang.toFixed(1)} ${fx(sk.rC)} ${fy(sk.rC)})" fill="rgba(156,163,175,.25)" stroke="#374151" stroke-width="${(lw * 0.7).toFixed(2)}"/>`;
+  s += pl([sk.sh, sk.el, sk.hand]);
+  s += `<circle cx="${fx(sk.head)}" cy="${fy(sk.head)}" r="${(BODY.head * F).toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="${lw}"/>`;
+  return s;
+}
+const toWorld = p => ({ x: (fx(p) - X0) / SX, z: -fy(p) / SY });
+
+/* ---------- Zustand ---------- */
+const S = {
+  v0: 0, h0: 2.2,
+  serving: false, tau: 0, last: null,
+  shot: null, old: [],           // aktueller Wurf, frühere Würfe (blass)
+  U: { a: false, b: false, c: false, d: false }
+};
+const lift = h0 => h0 - 2.2;     // Sprung (>0) bzw. in die Knie (<0), in m
+function bump(tau) {             // 0 … 1 … 0 rund um den Treffpunkt
+  if (tau <= 0.55 || tau >= 1.55) return 0;
+  return tau <= T_HIT ? ease((tau - 0.55) / (T_HIT - 0.55)) : 1 - ease((tau - T_HIT) / (1.55 - T_HIT));
+}
+const flightTime = () => S.serving && S.tau > T_HIT ? (S.tau - T_HIT) * +$('slow').value : 0;
+
+/* ---------- Szene zeichnen ---------- */
+function ball(x, z, op = 1) {
+  const r = Math.max(4.5, 0.075 * SY);
+  return `<g opacity="${op}"><circle cx="${X(x).toFixed(1)}" cy="${Y(z).toFixed(1)}" r="${r.toFixed(1)}" fill="#d9ec3c" stroke="#6b7a12" stroke-width="1.4"/>
+    <path d="M ${X(x) - r * .7} ${Y(z) - r * .7} Q ${X(x) + r * .3} ${Y(z)} ${X(x) - r * .7} ${Y(z) + r * .7}" fill="none" stroke="#fff" stroke-width="1.2"/></g>`;
+}
+function dimV(x, z1, z2, label, side = -1, col = '#374151') {   // vertikale Bemassung
+  const a = Y(z1), b = Y(z2), xx = X(x), s = Math.sign(b - a) || 1, al = Math.min(7, Math.abs(b - a) / 2);
+  return `<g stroke="${col}" fill="${col}">
+    <line x1="${xx}" x2="${xx}" y1="${a}" y2="${b}" stroke-width="1.3"/>
+    <polygon points="${xx},${a} ${xx - 4},${a + s * al} ${xx + 4},${a + s * al}" stroke="none"/>
+    <polygon points="${xx},${b} ${xx - 4},${b - s * al} ${xx + 4},${b - s * al}" stroke="none"/></g>
+    <text x="${xx + side * 7}" y="${(a + b) / 2 + 5}" text-anchor="${side < 0 ? 'end' : 'start'}" font-size="14" fill="${col}">${label}</text>`;
+}
+function dimH(x1, x2, y, label) {
+  const a = X(x1), b = X(x2);
+  return `<g stroke="#374151" fill="#374151"><line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke-width="1.3"/>
+    <polygon points="${a},${y} ${a + 8},${y - 4} ${a + 8},${y + 4}" stroke="none"/>
+    <polygon points="${b},${y} ${b - 8},${y - 4} ${b - 8},${y + 4}" stroke="none"/>
+    <line x1="${a}" x2="${a}" y1="4" y2="${y + 5}" stroke-width=".8"/><line x1="${b}" x2="${b}" y1="4" y2="${y + 5}" stroke-width=".8"/></g>
+    <rect x="${(a + b) / 2 - 30}" y="${y - 9}" width="60" height="17" fill="#fff"/>
+    <text x="${(a + b) / 2}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#374151">${label}</text>`;
+}
+function arrowS(x1, y1, x2, y2, col, w = 3) {   // Pfeil in Bildschirmkoordinaten
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  if (L < 1) return '';
+  const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(12, L * 0.6);
+  return `<line x1="${x1}" y1="${y1}" x2="${x2 - ux * h * .8}" y2="${y2 - uy * h * .8}" stroke="${col}" stroke-width="${w}"/>
+    <polygon points="${x2},${y2} ${x2 - ux * h - uy * 5},${y2 - uy * h + ux * 5} ${x2 - ux * h + uy * 5},${y2 - uy * h - ux * 5}" fill="${col}"/>`;
+}
+function overlays(sh, t) {
+  let s = '';
+  // b) Höhe beim Netz
+  if (S.U.b && sh.zN !== null && !sh.net && t >= sh.tn) {
+    const xx = XN - 0.3;
+    s += `<circle cx="${X(XN)}" cy="${Y(sh.zN)}" r="3.5" fill="var(--trail)"/>`;
+    s += `<line x1="${X(XN)}" x2="${X(xx) - 4}" y1="${Y(HN)}" y2="${Y(HN)}" stroke="#9ca3af" stroke-dasharray="3 3"/>`;
+    s += `<line x1="${X(XN)}" x2="${X(xx) - 4}" y1="${Y(sh.zN)}" y2="${Y(sh.zN)}" stroke="#9ca3af" stroke-dasharray="3 3"/>`;
+    s += dimV(xx, HN, sh.zN, `${fmt(sh.zN - HN, 2)} m über dem Netz (z = ${fmt(sh.zN, 2)} m)`, -1, 'var(--trail)');
+  }
+  if (sh.net || t < sh.tI) return s;
+  const vx = sh.v0, vz = -G * sh.tI;
+  const ix = X(sh.xI), iy = Y(0);
+  // c) Winkel
+  if (S.U.c) {
+    const th = Math.atan2(-vz * SY, vx * SX);          // Winkel auf dem Bildschirm
+    const R = 46;
+    const ex = ix - R * Math.cos(th), ey = iy - R * Math.sin(th);
+    const ang = Math.atan2(vz, vx) * 180 / Math.PI;
+    s += `<line x1="${ix}" y1="${iy}" x2="${ix - R - 14}" y2="${iy}" stroke="#374151" stroke-width="1"/>`;
+    s += `<path d="M ${ix - R} ${iy} A ${R} ${R} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#374151" stroke-width="1.6"/>`;
+    s += `<text x="${ix - R - 6}" y="${iy - 5}" text-anchor="end" font-size="14" font-weight="700" fill="#374151">α = ${fmt(ang, 1)}°</text>`;
+  }
+  // d) Geschwindigkeitsvektor
+  if (S.U.d) {
+    const tau = 0.12;                                   // Pfeil = Weg in 0,12 s
+    const tx = ix - vx * tau * SX, ty = iy + vz * tau * SY;   // vz < 0 → Schwanz oben
+    s += arrowS(tx, ty, ix, ty, 'var(--vx)', 2.5);
+    s += arrowS(ix, ty, ix, iy, 'var(--vz)', 2.5);
+    s += arrowS(tx, ty, ix, iy, 'var(--v)', 3.2);
+    const vabs = Math.hypot(vx, vz);
+    s += `<text x="${(tx + ix) / 2}" y="${ty - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--vx)">v_x = ${fmt(vx, 2)} m/s</text>`;
+    s += `<text x="${ix + 8}" y="${(ty + iy) / 2 + 4}" font-size="13" font-weight="700" fill="var(--vz)">v_z = ${fmt(vz, 2)} m/s</text>`;
+    s += `<text x="${tx - 6}" y="${ty + 5}" text-anchor="end" font-size="13" font-weight="700" fill="var(--v)">|v| = ${fmt(vabs, 2)} m/s</text>`;
+  }
+  return s;
+}
+function render() {
+  const top = -(3.95 * SY) - 24, bot = 78;
+  $('scene').setAttribute('viewBox', `0 ${top} 1000 ${bot - top}`);
+  let s = '';
+  // Boden
+  s += `<rect x="0" y="0" width="1000" height="${bot}" fill="#eceae4"/>`;
+  s += `<line x1="0" x2="1000" y1="0" y2="0" stroke="#4b5563" stroke-width="2"/>`;
+  if (SY !== SX) s += `<text x="${X(3.5)}" y="${top + 26}" font-size="15" fill="#374151" font-style="italic">in z-Richtung um den Faktor 3 überhöht – Winkel erscheinen dadurch steiler</text>`;
+  // Linien und Beschriftungen
+  for (const [x, lab, anchor] of [[0, 'Grundlinie', 'start'], [XS, 'Servicelinie', 'start'], [XB, 'Grundlinie', 'end']]) {
+    s += `<circle cx="${X(x)}" cy="0" r="4" fill="#fff" stroke="#374151" stroke-width="1.5"/>`;
+    s += `<text x="${X(x) + (anchor === 'start' ? 7 : -7)}" y="19" text-anchor="${anchor}" font-size="13" fill="#374151">${lab}</text>`;
+  }
+  s += dimH(XN, XS, 40, '6,40 m');
+  s += dimH(0, XB, 64, '23,77 m');
+  // Netz
+  s += `<line x1="${X(XN)}" x2="${X(XN)}" y1="0" y2="${Y(HN)}" stroke="#374151" stroke-width="2.5" stroke-dasharray="3 3"/>`;
+  s += `<rect x="${X(XN) - 3}" y="${Y(HN) - 3}" width="6" height="5" fill="#fff" stroke="#374151"/>`;
+  s += `<circle cx="${X(XN)}" cy="0" r="4" fill="#fff" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<text x="${X(XN) + 7}" y="${Y(HN / 2) + 5}" font-size="13" fill="#374151">Netz</text>`;
+  s += dimV(XN - 0.8, 0, HN, '0,915 m');
+  // Aufschlaghöhe
+  s += dimV(0.9, 0, S.h0, `h₀ = ${fmt(S.h0, 2)} m`, 1);
+  // alte Spuren
+  for (const sh of S.old) {
+    s += `<polyline points="${trailPath(sh, sh.end)}" fill="none" stroke="var(--trail)" stroke-width="1.5" opacity=".25"/>`;
+    for (const td of sh.dots) { const p = shotPos(sh, td); s += `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="2.2" fill="var(--trail)" opacity=".25"/>`; }
+  }
+  // aktueller Wurf
+  const sh = S.shot, t = sh ? (S.serving ? flightTime() : sh.end) : 0;
+  if (sh && (t > 0 || !S.serving)) {
+    s += `<polyline points="${trailPath(sh, t)}" fill="none" stroke="var(--trail)" stroke-width="2.2"/>`;
+    for (const td of sh.dots) if (td <= t + 1e-9) {
+      const p = shotPos(sh, td);
+      s += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.z).toFixed(1)}" r="3.2" fill="#fff" stroke="var(--trail)" stroke-width="1.8"/>`;
+    }
+    s += overlays(sh, t);
+  }
+  // Figur und Ball
+  const tau = S.serving ? S.tau : 0;
+  const sk = skeleton(poseAt(tau), lift(S.h0) * bump(tau) * SY / F);
+  s += figureSVG(sk);
+  if (!S.serving || tau < T_RELEASE) {
+    const hp = toWorld(sk.lhand);
+    if (!S.serving) s += `<circle cx="${X(0)}" cy="${Y(S.h0)}" r="${Math.max(4.5, 0.075 * SY)}" fill="none" stroke="#9ca3af" stroke-dasharray="3 2"/>`;
+    s += ball(hp.x + 0.03, hp.z + 0.06);
+  } else if (tau < T_HIT) {                               // Ballwurf nach oben
+    const rel = toWorld(skeleton(poseAt(T_RELEASE), lift(S.h0) * bump(T_RELEASE) * SY / F).lhand);
+    const u = (tau - T_RELEASE) / (T_HIT - T_RELEASE);
+    s += ball(rel.x + 0.03 + (0 - rel.x - 0.03) * u, rel.z + 0.06 + (S.shot.h0 - rel.z - 0.06) * (1 - (1 - u) ** 2));
+  } else if (t < sh.end) {
+    const p = shotPos(sh, t);
+    s += ball(p.x, p.z);
+  }
+  $('scene').innerHTML = s;
+  renderText();
+}
+
+/* ---------- Texte ---------- */
+function renderText() {
+  const sh = S.shot;
+  $('b_serve').disabled = S.serving;
+  if (!sh) { $('verdict').innerHTML = 'Trage v₀ ein und drücke «Aufschlag».'; $('measure').innerHTML = ''; return; }
+  const t = S.serving ? flightTime() : sh.end;
+  let v = `Aufschlag mit v₀ = ${fmt(sh.v0, 1)} m/s: `;
+  if (sh.v0 === 0) v += t >= sh.tI ? 'Der Ball fällt senkrecht zu Boden.' : '…';
+  else if (sh.net) v += t >= sh.tn ? '<span class="bad">Ball im Netz.</span>' : '…';
+  else if (t < sh.tI) v += t >= (sh.tn ?? Infinity) ? 'Netz überquert …' : '…';
+  else if (sh.xI < XN) v += '<span class="bad">Der Ball landet vor dem Netz.</span>';
+  else if (sh.xI <= XS + 1e-9) v += '<span class="ok">Netz überquert, Aufprall im Aufschlagfeld – gültig.</span>';
+  else v += '<span class="bad">Netz überquert, aber hinter der Servicelinie – Aus.</span>';
+  $('verdict').innerHTML = v;
+  let m = '';
+  if (S.U.a && t >= (sh.net ? sh.tn : sh.tI)) {
+    m = sh.net ? `Der Ball trifft das Netz nach ${fmt(sh.tn, 3)} s auf der Höhe ${fmt(sh.zN, 2)} m.`
+               : `Flugzeit t = ${fmt(sh.tI, 3)} s, Auftreffpunkt x = ${fmt(sh.xI, 2)} m (Servicelinie bei 18,285 m).`;
+  }
+  $('measure').innerHTML = m;
+}
+
+/* ---------- Resultate prüfen ---------- */
+function reference(h0) {
+  const tI = Math.sqrt(2 * h0 / G), v0 = XS / tI, tn = XN / v0, zN = h0 - G * tn * tn / 2;
+  const vz = -G * tI;
+  return { v0, zN, dz: zN - HN, ang: Math.atan2(vz, v0) * 180 / Math.PI, v: Math.hypot(v0, vz) };
+}
+function check(id) {
+  const R = reference(S.h0), val = parseNum($('r' + id).value), st = $('s' + id);
+  $('r' + id).classList.toggle('invalid', $('r' + id).value.trim() !== '' && val === null);
+  if (val === null) { st.innerHTML = ''; return; }
+  const ok = (h, msg = '') => { st.innerHTML = `<span class="ok">✓ richtig</span>${msg ? `<span class="hint">${msg}</span>` : ''}`; if (!S.U[id]) { S.U[id] = true; render(); } };
+  const no = (msg = '') => { st.innerHTML = `<span class="bad">✗ noch nicht richtig</span>${msg ? `<span class="hint">${msg}</span>` : ''}`; };
+  if (id === 'a') Math.abs(val - R.v0) <= 0.01 * R.v0 ? ok(0, `v₀ = ${fmt(R.v0, 2)} m/s`) : no();
+  if (id === 'b') {
+    if (Math.abs(val - R.dz) <= 0.015) ok(0, `${fmt(R.dz, 3)} m über der Netzkante (Höhe über Boden ${fmt(R.zN, 3)} m)`);
+    else if (Math.abs(val - R.zN) <= 0.015) ok(0, `Höhe über Boden ${fmt(R.zN, 3)} m, also ${fmt(R.dz, 3)} m über der Netzkante`);
+    else no();
+  }
+  if (id === 'c') {
+    if (Math.abs(val - R.ang) <= 0.3) ok(0, `α = ${fmt(R.ang, 2)}°`);
+    else if (Math.abs(val + R.ang) <= 0.3) ok(0, `Achtung Vorzeichen: Der Ball fliegt nach unten. Ab der positiven x-Achse im Gegenuhrzeigersinn gemessen ist α = ${fmt(R.ang, 2)}°.`);
+    else if (Math.abs(Math.abs(val) - (90 + R.ang)) <= 0.3) no('Das ist der Winkel zur Senkrechten. Gesucht ist der Winkel zur x-Achse.');
+    else no();
+  }
+  if (id === 'd') Math.abs(val - R.v) <= 0.01 * R.v ? ok(0, `|v| = ${fmt(R.v, 2)} m/s`) : no();
+}
+function refNote() {
+  $('refnote').textContent = `Bezogen auf die Aufgabe: Aufschlaghöhe h₀ = ${fmt(S.h0, 2)} m, Ball genau auf der Servicelinie.`;
+}
+
+/* ---------- Ablauf ---------- */
+function serve() {
+  if (S.serving) return;
+  if (S.shot) { S.old.push(S.shot); if (S.old.length > 5) S.old.shift(); }
+  S.shot = makeShot(S.v0, S.h0);
+  S.serving = true; S.tau = 0; S.last = null;
+  requestAnimationFrame(loop);
+}
+function loop(now) {
+  if (S.last !== null) S.tau += Math.min(0.05, (now - S.last) / 1000);
+  S.last = now;
+  if (S.tau > 2.3 && flightTime() >= S.shot.end) { S.serving = false; render(); return; }
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Bedienung ---------- */
+function setV0(val, fromSlider) {
+  S.v0 = val;
+  if (!fromSlider) $('v0').value = Math.min(40, val);
+  else $('v0in').value = fmt(val, 1);
+  if (val > 0) { $('v0row').classList.remove('hidden'); $('v0note').classList.add('hidden'); }
+}
+$('v0in').addEventListener('input', () => {
+  const v = parseNum($('v0in').value), bad = v === null || v < 0 || v > 100;
+  $('v0in').classList.toggle('invalid', bad);
+  if (!bad) setV0(v, false);
+});
+$('v0').addEventListener('input', () => { $('v0in').classList.remove('invalid'); setV0(+$('v0').value, true); });
+$('b_serve').onclick = serve;
+$('b_clear').onclick = () => { if (!S.serving) S.shot = null; S.old = []; render(); };
+$('c_h0').addEventListener('change', () => {
+  $('h0row').classList.toggle('hidden', !$('c_h0').checked);
+  if (!$('c_h0').checked) $('h0').value = 2.2;
+  setH0();
+});
+function setH0() {
+  S.h0 = +$('h0').value;
+  $('h0_o').textContent = fmt(S.h0, 2) + ' m';
+  refNote();
+  for (const id of 'abcd') check(id);
+  if (!S.serving) render();
+}
+$('h0').addEventListener('input', setH0);
+$('c_true').addEventListener('change', () => { SY = $('c_true').checked ? SX : 3 * SX; layoutFigure(); render(); });
+for (const id of 'abcd') {
+  $('r' + id).addEventListener('change', () => check(id));
+  $('r' + id).addEventListener('keydown', e => { if (e.key === 'Enter') check(id); });
+}
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); serve(); }
+});
+layoutFigure();
+setH0();
+render();
+</script>
+</body>
+</html>

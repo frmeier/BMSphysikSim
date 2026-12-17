@@ -115,3 +115,14 @@ Antwort von Claude:
 >
 > - **Tempo:** Es passt sich der Rechenleistung an. Auf Tablets laufen die Wellen langsamer, und bis das Lautstärkebild ruhig steht, dauert es dort entsprechend länger.
 > - **Mikrofonposition:** Direkt hinter der Ecke (δ ≈ 0.9 m) beträgt der Unterschied zwischen tief und hoch nur etwa 5–6 dB. Weiter hinten im Schatten wird er deutlich grösser. Es lohnt sich also, mit dem Mikrofon richtig „um die Ecke“ zu gehen.
+
+Prompt 4: Anhalten
+------------------
+
+```
+Kannst Du noch einen Stopp-Knopf einbauen, so dass die Simulation gestoppt werden kann? Nach etwas Inaktivität gerne autoatisch aktivieren. PR ist noch nicht gemergt.
+```
+
+Antwort von Claude:
+
+> Ein Knopf „Simulation anhalten / fortsetzen“ steht jetzt zuoberst in der Seitenleiste, die Leertaste macht dasselbe. Nach 2 Minuten ohne Bedienung hält die Simulation automatisch an, in den Karten erscheint dann „Automatisch angehalten“. Im angehaltenen Zustand rechnet der Browser nicht mehr, das Mikrofon lässt sich aber weiterhin verschieben und die Pegel werden aktualisiert. Ein Frequenzwechsel, das Umschalten der Hauswand oder „Neu starten“ setzen die Simulation automatisch fort.

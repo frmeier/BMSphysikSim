@@ -45,7 +45,7 @@ Umgesetzt wurde:
 - **Freischalten:** Jedes richtige Resultat schaltet die passende Messung für alle folgenden Würfe frei:
   - a) Flugzeit und Auftreffpunkt
   - b) Bemassung der Höhe beim Netz
-  - c) Winkelbogen mit α beim Aufprall
+  - c) Winkelbogen mit α am Geschwindigkeitspfeil: ab der +x-Richtung im Uhrzeigersinn nach unten, mit Pfeilspitze, also negativ
   - d) Geschwindigkeitsvektor mit v_x, v_z und |v|
 - **Hinweis zur Überhöhung:** Wegen der Überhöhung erscheinen Winkel steiler, als sie sind. Die Szene weist darauf hin.
 

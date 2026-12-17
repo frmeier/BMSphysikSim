@@ -276,9 +276,9 @@ function renderScene() {
   // Gehäuse mit Skala (fest, Bodensystem)
   s += `<rect x="${X(0) - 12}" y="${YT + 9}" width="${LEN * PX + 24}" height="${YB - YT - 18}" rx="3" fill="#f3f4f6" stroke="#9ca3af"/>`;
   for (let i = 0; i <= LEN * 2; i++) {
-    const m = i / 2, big = i % 2 === 0, x = X(m), yb = YB - 9;
-    s += `<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb - (big ? 11 : 6)}" stroke="#374151" stroke-width="${big ? 1.6 : 1}"/>`;
-    if (big) s += `<text x="${x}" y="${yb - 15}" text-anchor="middle" font-size="13" fill="#374151">${m}</text>`;
+    const m = i / 2, big = i % 2 === 0, x = X(m), yt = YT + 9;   // Striche an der Oberkante, Zahlen darunter
+    s += `<line x1="${x}" x2="${x}" y1="${yt}" y2="${yt + (big ? 11 : 6)}" stroke="#374151" stroke-width="${big ? 1.6 : 1}"/>`;
+    if (big) s += `<text x="${x}" y="${yt + 26}" text-anchor="middle" font-size="13" fill="#374151">${m}</text>`;
   }
   s += `<text x="${X(0) - 2}" y="${YB + 26}" font-size="12" fill="#6b7280">Skala in m (fest am Gehäuse)</text>`;
   // Band als Schleife mit Segmenten

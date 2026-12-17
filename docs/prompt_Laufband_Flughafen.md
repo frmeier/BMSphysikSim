@@ -9,7 +9,7 @@ Bitte mache einen Vorschlag bevor Du loslegst. Der Stil soll ähnlich zu den ber
 
 Dazu diese Skizze:
 
-![Skizze: Laufband mit Strichmännchen, Regler für v_L (−3 … +3 m/s, blau) und v_P (−5 … +5 m/s, grün), Vektoraddition mit v_res in Rot](skizze_Laufband_Flughafen.jpg)
+![Skizze: Laufband mit Strichmännchen, Regler für v_L (−3 … +3 m/s, blau) und v_P (−5 … +5 m/s, grün), Vektoraddition mit v_res in Rot](img/skizze_Laufband_Flughafen.jpg)
 
 Claude hat zuerst einen Vorschlag gemacht und ihn nach der Skizze angepasst. Rückfragen und Antworten:
 

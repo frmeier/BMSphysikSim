@@ -10,7 +10,7 @@ Inhalt
 
 * [Simulationen](#simulationen)
   * [Thermodynamik](#thermodynamik): [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) · [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) · [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html)
-  * [Kinematik](#kinematik): [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html)
+  * [Kinematik](#kinematik): [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) · [Aufschlag beim Tennis](https://frmeier.github.io/BMSphysikSim/Tennis_Aufschlag.html)
   * [Schwingungen und Wellen](#schwingungen-und-wellen): [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html)
 * [Dokumentation](#dokumentation)
 * [Hintergrund](#hintergrund)
@@ -39,6 +39,10 @@ Simulationen
 * [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) ([Quelltext](Laufband_Flughafen.html))
 
   Kinematik: Addition von Geschwindigkeiten in einer Dimension. Eine Person (Strichmännchen) steht oder geht auf einem fahrenden Laufband, Seitenansicht mit einer Skala von 10 m im Bodensystem. Die Geschwindigkeit des Bandes v_L (gegenüber dem Boden) und der Person v_P (gegenüber dem Band) sind einstellbar, auch negativ. Die Vektoraddition v_res = v_L + v_P wird mit Pfeilen in den Farben von Band und Person dargestellt. Optional misst eine Stoppuhr die Zeit für 10 m, und Sekundenmarken zeigen die Position der Person gegenüber dem Boden und gegenüber dem Band.
+
+* [Aufschlag beim Tennis](https://frmeier.github.io/BMSphysikSim/Tennis_Aufschlag.html) ([Quelltext](Tennis_Aufschlag.html))
+
+  Horizontaler Wurf zur Buchaufgabe «Aufschlag beim Tennis»: Eine Spielerin (Strichmännchen) schlägt den Ball auf der Höhe h₀ = 2,20 m horizontal auf, Seitenansicht des Platzes mit Netz und Servicelinie, in z-Richtung dreifach überhöht (umschaltbar auf massstäblich). Die Abschlaggeschwindigkeit v₀ steht zu Beginn auf 0 m/s, sodass der Ball zuerst nur senkrecht fällt. Man trägt einen selbst berechneten Wert ein, danach erscheint ein Regler für eigene Szenarien. Die Flugbahn bleibt als Spur mit Stroboskop-Punkten (0,05 s) stehen, die Simulation meldet Netz, gültig oder Aus. Im Panel «Deine Resultate» trägt man die Lösungen der Teilaufgaben a) bis d) ein. Jedes richtige Resultat schaltet die passende Messung in der Simulation frei (Flugzeit, Höhe beim Netz, Auftreffwinkel, Geschwindigkeitsvektor). Weiterführend lässt sich h₀ ändern.
 
 
 ### Schwingungen und Wellen

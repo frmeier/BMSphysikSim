@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laufband am Flughafen – Addition von Geschwindigkeiten</title>
+<style>
+  :root{
+    --band:#1d4ed8; --person:#15803d; --res:#d62828; --ink:#1f2937; --muted:#6b7280;
+    --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(400px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  .wide{grid-column:1/-1}
+  svg{display:block;width:100%;height:auto}
+  .band{color:var(--band)} .person{color:var(--person)} .res{color:var(--res)}
+  .card.cband{border:2px solid var(--band)}
+  .card.cperson{border:2px solid var(--person)}
+  #status{display:flex;flex-wrap:wrap;gap:6px 28px;margin-top:4px;font-size:1rem;
+          font-variant-numeric:tabular-nums;min-height:1.4em}
+  #status b{font-weight:700}
+  #lap{color:var(--muted)}
+  .stack{display:grid;gap:14px;align-content:start}
+  .group h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:8px;margin:4px 0 2px}
+  .row input[type=range]{grid-column:1/-1;grid-row:2;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;min-width:6.5em}
+  .scale{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);
+         font-variant-numeric:tabular-nums;margin:-2px 0 6px}
+  input[type=range]{width:100%}
+  #vl{accent-color:var(--band)} #vp{accent-color:var(--person)}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.small{padding:2px 10px;font-size:.85rem;font-weight:600}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  .note{font-size:.85rem;color:var(--muted)}
+  label.chk{display:block;margin:4px 0}
+  #eq{font-size:1.05rem;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.6}
+  #legend{font-size:.85rem;color:var(--muted);margin-top:2px}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Laufband am Flughafen – Addition von Geschwindigkeiten</h1>
+  <div class="sub">Eine Person geht auf einem fahrenden Laufband. Ihre Geschwindigkeit gegenüber dem Boden ist die Summe aus der Geschwindigkeit des Bandes und ihrer eigenen Geschwindigkeit auf dem Band.</div>
+</header>
+
+<main>
+  <section class="card wide">
+    <svg id="scene" viewBox="0 18 1000 278" aria-label="Seitenansicht eines Laufbandes mit Person"></svg>
+    <div id="legend"></div>
+    <div id="status">
+      <span>Zeit <b id="s_t"></b></span>
+      <span>Position der Person (Boden-Skala) <b id="s_x"></b></span>
+      <span id="sw"></span>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card group cband">
+      <h3 class="band">Laufband</h3>
+      <label class="row"><span>v<sub>L</sub> <span class="note">(gegenüber dem Boden)</span></span>
+        <button type="button" class="small" id="vl0" title="auf 0 setzen">0</button>
+        <output id="vl_o"></output>
+        <input type="range" id="vl" min="-3" max="3" step="0.1" value="1"></label>
+      <div class="scale"><span>−3,0 m/s</span><span>0</span><span>+3,0 m/s</span></div>
+    </section>
+    <section class="card group cperson">
+      <h3 class="person">Person</h3>
+      <label class="row"><span>v<sub>P</sub> <span class="note">(gegenüber dem Band)</span></span>
+        <button type="button" class="small" id="vp0" title="auf 0 setzen">0</button>
+        <output id="vp_o"></output>
+        <input type="range" id="vp" min="-5" max="5" step="0.1" value="1.5"></label>
+      <div class="scale"><span>−5,0 m/s</span><span>0</span><span>+5,0 m/s</span></div>
+    </section>
+    <section class="card group">
+      <h3>Simulation</h3>
+      <div class="buttons">
+        <button id="b_start" class="primary">Start</button>
+        <button id="b_pause">Pause</button>
+        <button id="b_reset">Zurücksetzen</button>
+      </div>
+      <label class="row"><span>Zeitlupe</span>
+        <select id="speed">
+          <option value="1" selected>1 × (Echtzeit)</option>
+          <option value="0.5">½ ×</option>
+          <option value="0.25">¼ ×</option>
+        </select></label>
+      <label class="chk"><input type="checkbox" id="c_sw" checked> Stoppuhr (Zeit für 10 m)</label>
+      <label class="chk"><input type="checkbox" id="c_marks"> Sekundenmarken</label>
+      <div class="note">Leertaste: Start / Pause. Die Regler lassen sich auch während der Bewegung verstellen.</div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h3 style="margin:0 0 4px;font-size:1rem">Vektoraddition</h3>
+    <svg id="vec" viewBox="0 0 560 215" aria-label="Vektoraddition der Geschwindigkeiten"></svg>
+    <div id="eq"></div>
+  </section>
+</main>
+
+<footer>
+  Modell: eindimensionale Bewegung mit konstanten Geschwindigkeiten. v<sub>L</sub> ist die Geschwindigkeit des Bandes gegenüber dem Boden,
+  v<sub>P</sub> die Geschwindigkeit der Person gegenüber dem Band, v<sub>res</sub> die Geschwindigkeit der Person gegenüber dem Boden.
+  Positive Werte bedeuten Bewegung nach rechts. Die Skala ist fest am Gehäuse (Bodensystem). Die Gehbewegung ist stilisiert.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- Geometrie der Szene ---------- */
+const PX = 80;                 // Pixel pro Meter
+const X0 = 100;                // x-Pixel für 0 m
+const X = m => X0 + m * PX;    // Meter → Pixel
+const LEN = 10;                // Länge der Skala in m
+const RX_L = 60, RX_R = 940;   // Mittelpunkte der Umlenkrollen
+const YT = 170, YB = 230;      // oberes / unteres Trum (Mittellinie des Bandes)
+const RB = (YB - YT) / 2;      // Radius der Bandschleife
+const YC = (YT + YB) / 2;      // Höhe der Rollenachsen
+const FOOT = YT - 4;           // Fusshöhe (Oberfläche des Bandes)
+const LOOP = 2 * (RX_R - RX_L) + 2 * Math.PI * RB;
+const NSEG = Math.round(LOOP / 40);              // Segmente von ca. 0,5 m
+const PITCH = LOOP / NSEG;
+
+/* ---------- Zustand ---------- */
+const S = {
+  phase: 'idle',      // idle | running | paused
+  t: 0,               // Zeit in s
+  x: 0,               // Position der Person gegenüber dem Boden in m (0 … 10)
+  s: 0,               // Verschiebung des Bandes in m
+  gait: 0,            // Phase der Gehbewegung
+  dir: 1,             // Blickrichtung
+  last: null,
+  marks: [],          // Sekundenmarken {xg, u}
+  pass: 0, passFull: true, passMixed: false, passV: null,
+  lap: null           // letzter Durchgang {T, v, mixed}
+};
+const v = () => {
+  const vL = +$('vl').value, vP = +$('vp').value;
+  return { vL, vP, vr: Math.round((vL + vP) * 10) / 10 };
+};
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 1) {
+  const s = Math.abs(x).toFixed(d);
+  const neg = x < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + s.replace('.', ',');
+}
+function fmtS(x, d = 1) {        // mit Vorzeichen
+  const s = fmt(x, d);
+  return Number(Math.abs(x).toFixed(d)) === 0 ? s : (x > 0 ? '+' + s : s);
+}
+
+/* ---------- Physik ---------- */
+function step(dt) {
+  const { vL, vP, vr } = v();
+  // Sekundenmarken (ganzzahlige Zeitpunkte im Intervall (t, t+dt])
+  const newMarks = [];
+  for (let k = Math.floor(S.t) + 1; k <= S.t + dt + 1e-9; k++) {
+    const tau = k - S.t;
+    newMarks.push({ x: S.x + vr * tau, s: S.s + vL * tau });
+  }
+  let xn = S.x + vr * dt;
+  S.s += vL * dt;
+  S.t += dt;
+  S.pass += dt;
+  if (S.passV !== null && S.passV !== vr) S.passMixed = true;
+  S.passV = vr;
+  if (xn >= LEN || xn < 0) {                      // Person erreicht das Ende → andere Seite
+    const over = xn >= LEN ? xn - LEN : -xn;      // Überschuss in m
+    const dtOver = vr !== 0 ? over / Math.abs(vr) : 0;
+    if (S.passFull) S.lap = { T: S.pass - dtOver, v: vr, mixed: S.passMixed };
+    xn = xn >= LEN ? xn - LEN : xn + LEN;
+    S.pass = dtOver; S.passFull = true; S.passMixed = false;
+    S.marks = [];
+  }
+  S.x = xn;
+  for (const m of newMarks) {
+    const xg = ((m.x % LEN) + LEN) % LEN;
+    S.marks.push({ xg, u: xg - m.s });            // u: Position auf dem Band (läuft mit)
+  }
+  if (S.marks.length > 40) S.marks.splice(0, S.marks.length - 40);
+  // Gehbewegung: Schrittzyklus abhängig von |v_P|, damit die Füsse kaum rutschen
+  const a = Math.abs(vP);
+  if (a > 0) S.gait += a * dt / (1.4 + 0.25 * a) * 2 * Math.PI;
+}
+
+/* ---------- Strichmännchen ---------- */
+function stickman(vP) {
+  const a = Math.abs(vP), moving = a > 0;
+  const amp = moving ? 0.32 + 0.07 * Math.min(a, 5) : 0;
+  const knee = moving ? 0.5 + 0.18 * Math.min(a, 5) : 0;
+  const lean = 0.035 * Math.min(a, 5);
+  const TH = 34, SH = 34, TOR = 46, UA = 24, FA = 22, HR = 12;
+  const legs = [], arms = [];
+  for (let i = 0; i < 2; i++) {
+    const ph = S.gait + i * Math.PI;
+    const th = amp * Math.sin(ph);
+    const bend = knee * Math.max(0, Math.cos(ph));
+    const kx = TH * Math.sin(th), ky = TH * Math.cos(th);
+    const fx = kx + SH * Math.sin(th - bend), fy = ky + SH * Math.cos(th - bend);
+    legs.push({ kx, ky, fx, fy });
+    const ar = moving ? -0.9 * amp * Math.sin(ph) : 0.12;
+    const ex = UA * Math.sin(ar), ey = UA * Math.cos(ar);
+    const fa = ar + (moving ? 0.35 + 0.15 * Math.min(a, 5) : 0.3);
+    arms.push({ ex, ey, hx: ex + FA * Math.sin(fa), hy: ey + FA * Math.cos(fa) });
+  }
+  const hipY = -Math.max(legs[0].fy, legs[1].fy);  // tiefster Fuss steht auf dem Band
+  const shX = TOR * Math.sin(lean), shY = hipY - TOR * Math.cos(lean);
+  const hdX = shX + (6 + HR) * Math.sin(lean), hdY = shY - (6 + HR) * Math.cos(lean);
+  const col = 'var(--person)';
+  const limb = (pts, far) =>
+    `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="5"
+       stroke-linecap="round" stroke-linejoin="round"${far ? ' opacity=".45"' : ''}/>`;
+  let s = '';
+  // hinteres Bein/Arm zuerst (blasser)
+  for (const [i, far] of [[1, true], [0, false]]) {
+    const L = legs[i], A = arms[i];
+    s += limb([[0, hipY], [L.kx, hipY + L.ky], [L.fx, hipY + L.fy]], far);
+    if (far) s += limb([[shX, shY], [shX + A.ex, shY + A.ey], [shX + A.hx, shY + A.hy]], true);
+  }
+  s += limb([[0, hipY], [shX, shY]], false);
+  s += limb([[shX, shY], [shX + arms[0].ex, shY + arms[0].ey], [shX + arms[0].hx, shY + arms[0].hy]], false);
+  s += `<circle cx="${hdX}" cy="${hdY}" r="${HR}" fill="#fff" stroke="${col}" stroke-width="4.5"/>`;
+  s += `<circle cx="${hdX + 5}" cy="${hdY - 2}" r="1.8" fill="${col}"/>`;   // Auge zeigt Blickrichtung
+  return `<g transform="translate(${X(S.x)},${FOOT}) scale(${S.dir},1)">${s}</g>`;
+}
+
+/* ---------- Szene ---------- */
+function roller(cx, angleDeg, vL) {
+  let s = `<circle cx="${cx}" cy="${YC}" r="${RB - 4}" fill="#e5e7eb" stroke="#374151" stroke-width="2"/>`;
+  s += `<g transform="rotate(${angleDeg} ${cx} ${YC})" stroke="#9ca3af" stroke-width="2.5">` +
+       [0, 120, 240].map(a => {
+         const r = (a * Math.PI) / 180;
+         return `<line x1="${cx}" y1="${YC}" x2="${cx + (RB - 7) * Math.cos(r)}" y2="${YC + (RB - 7) * Math.sin(r)}"/>`;
+       }).join('') + `</g>`;
+  s += `<circle cx="${cx}" cy="${YC}" r="4" fill="#374151"/>`;
+  if (vL !== 0) {                                  // Drehrichtung der Rolle
+    const r = 15, a0 = -200 * Math.PI / 180, a1 = 40 * Math.PI / 180;
+    const p = a => [cx + r * Math.cos(a), YC + r * Math.sin(a)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    const tx = -Math.sin(a1), ty = Math.cos(a1);   // Tangente im Uhrzeigersinn
+    const nx = Math.cos(a1), ny = Math.sin(a1);
+    const head = `${x1 + 7 * tx},${y1 + 7 * ty} ${x1 - 4 * nx},${y1 - 4 * ny} ${x1 + 4 * nx},${y1 + 4 * ny}`;
+    s += `<g transform="${vL < 0 ? `translate(${2 * cx},0) scale(-1,1)` : ''}">
+      <path d="M ${x0} ${y0} A ${r} ${r} 0 1 1 ${x1} ${y1}" fill="none" stroke="var(--band)" stroke-width="2.5"/>
+      <polygon points="${head}" fill="var(--band)"/></g>`;
+  }
+  return s;
+}
+
+function renderScene() {
+  const { vL, vP } = v();
+  let s = '';
+  // Boden und Stützen
+  s += `<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#9ca3af" stroke-width="1.5"/></pattern></defs>`;
+  s += `<rect x="10" y="276" width="980" height="12" fill="url(#hatch)"/>`;
+  s += `<line x1="10" x2="990" y1="276" y2="276" stroke="#6b7280" stroke-width="2"/>`;
+  for (const cx of [RX_L, RX_R]) s += `<path d="M ${cx - 16} 276 L ${cx} ${YC} L ${cx + 16} 276" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>`;
+  for (const m of [2.5, 5, 7.5]) s += `<rect x="${X(m) - 5}" y="${YB + 4}" width="10" height="${276 - YB - 4}" fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"/>`;
+  // Gehäuse mit Skala (fest, Bodensystem)
+  s += `<rect x="${X(0) - 12}" y="${YT + 9}" width="${LEN * PX + 24}" height="${YB - YT - 18}" rx="3" fill="#f3f4f6" stroke="#9ca3af"/>`;
+  for (let i = 0; i <= LEN * 2; i++) {
+    const m = i / 2, big = i % 2 === 0, x = X(m), yb = YB - 9;
+    s += `<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb - (big ? 11 : 6)}" stroke="#374151" stroke-width="${big ? 1.6 : 1}"/>`;
+    if (big) s += `<text x="${x}" y="${yb - 15}" text-anchor="middle" font-size="13" fill="#374151">${m}</text>`;
+  }
+  s += `<text x="${X(0) - 2}" y="${YB + 26}" font-size="12" fill="#6b7280">Skala in m (fest am Gehäuse)</text>`;
+  // Band als Schleife mit Segmenten
+  const path = `M ${RX_L} ${YT} L ${RX_R} ${YT} A ${RB} ${RB} 0 0 1 ${RX_R} ${YB} L ${RX_L} ${YB} A ${RB} ${RB} 0 0 1 ${RX_L} ${YT}`;
+  const off = -(((S.s * PX) % PITCH) + PITCH) % PITCH;
+  s += `<path d="${path}" fill="none" stroke="#bfdbfe" stroke-width="3"/>`;
+  s += `<path d="${path}" fill="none" stroke="var(--band)" stroke-width="7"
+          stroke-dasharray="${(PITCH * 0.8).toFixed(3)} ${(PITCH * 0.2).toFixed(3)}" stroke-dashoffset="${off.toFixed(3)}"/>`;
+  const ang = (S.s * PX / RB) * 180 / Math.PI;
+  s += roller(RX_L, ang, vL) + roller(RX_R, ang, vL);
+  // Sekundenmarken
+  if ($('c_marks').checked) {
+    for (const m of S.marks) {
+      const x = X(m.xg);
+      s += `<polygon points="${x - 6},${YT + 10} ${x + 6},${YT + 10} ${x},${YT + 19}" fill="var(--res)"/>`;
+    }
+    for (const m of S.marks) {
+      const ub = m.u + S.s;
+      if (ub < -0.5 || ub > LEN + 0.5) continue;
+      s += `<circle cx="${X(ub)}" cy="${YT}" r="4.5" fill="#fff" stroke="var(--person)" stroke-width="3"/>`;
+    }
+  }
+  s += stickman(vP);
+  $('scene').innerHTML = s;
+  $('legend').innerHTML = $('c_marks').checked
+    ? `Sekundenmarken: <span class="res">▼</span> Position der Person gegenüber dem Boden (bleibt stehen), ` +
+      `<span class="person">○</span> Position der Person auf dem Band (fährt mit dem Band mit).`
+    : '';
+}
+
+/* ---------- Vektordiagramm ---------- */
+const VX0 = 280, VS = 31;                         // 0 m/s, Pixel pro m/s
+const VX = u => VX0 + u * VS;
+function arrow(x1, x2, y, col, label) {
+  if (Math.abs(x2 - x1) < 0.5) {
+    return `<circle cx="${x1}" cy="${y}" r="5" fill="${col}"/>` +
+           `<text x="${x1 + 9}" y="${y - 12}" font-size="15" font-weight="700" fill="${col}">${label}<tspan dy="-4"> = 0</tspan></text>`;
+  }
+  const d = Math.sign(x2 - x1), hl = Math.min(13, Math.abs(x2 - x1));
+  let s = `<circle cx="${x1}" cy="${y}" r="4" fill="${col}"/>`;
+  s += `<line x1="${x1}" x2="${x2 - d * hl * 0.8}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="4"/>`;
+  s += `<polygon points="${x2},${y} ${x2 - d * hl},${y - 7} ${x2 - d * hl},${y + 7}" fill="${col}"/>`;
+  s += `<text x="${(x1 + x2) / 2}" y="${y - 15}" text-anchor="middle" font-size="15" font-weight="700" fill="${col}">${label}</text>`;
+  return s;
+}
+function renderVectors() {
+  const { vL, vP, vr } = v();
+  const L = 'v<tspan font-size="11" dy="4">L</tspan>';
+  const P = 'v<tspan font-size="11" dy="4">P</tspan>';
+  const R = 'v<tspan font-size="11" dy="4">res</tspan>';
+  let s = '';
+  // Gitterlinien und Achse
+  for (let u = -8; u <= 8; u++) {
+    s += `<line x1="${VX(u)}" x2="${VX(u)}" y1="22" y2="168" stroke="${u === 0 ? '#9ca3af' : '#eeeeea'}" stroke-width="${u === 0 ? 1.5 : 1}"${u === 0 ? ' stroke-dasharray="4 4"' : ''}/>`;
+  }
+  const ya = 172;
+  s += `<line x1="${VX(-8) - 8}" x2="${VX(8) + 8}" y1="${ya}" y2="${ya}" stroke="#374151" stroke-width="1.5"/>`;
+  for (let u = -8; u <= 8; u++) {
+    s += `<line x1="${VX(u)}" x2="${VX(u)}" y1="${ya}" y2="${ya + (u % 2 === 0 ? 8 : 4)}" stroke="#374151"/>`;
+    if (u % 2 === 0) s += `<text x="${VX(u)}" y="${ya + 22}" text-anchor="middle" font-size="13" fill="#374151">${fmt(u, 0)}</text>`;
+  }
+  s += `<text x="${VX(8) + 4}" y="${ya + 40}" text-anchor="end" font-size="13" fill="#6b7280">v in m/s</text>`;
+  // Kette v_L + v_P (leicht versetzt, damit sich Gegenrichtungen nicht verdecken)
+  const yL = 56, yP = 94, yR = 142;
+  if (vL !== 0) s += `<line x1="${VX(vL)}" x2="${VX(vL)}" y1="${yL}" y2="${yP}" stroke="#9ca3af" stroke-dasharray="3 3"/>`;
+  if (vr !== 0) s += `<line x1="${VX(vr)}" x2="${VX(vr)}" y1="${yP}" y2="${yR}" stroke="#9ca3af" stroke-dasharray="3 3"/>`;
+  s += arrow(VX(0), VX(vL), yL, 'var(--band)', L);
+  s += arrow(VX(vL), VX(vL + vP), yP, 'var(--person)', P);
+  // Resultierende
+  s += arrow(VX(0), VX(vr), yR, 'var(--res)', R);
+  $('vec').innerHTML = s;
+  $('eq').innerHTML =
+    `<span class="res">v<sub>res</sub></span> = <span class="band">v<sub>L</sub></span> + <span class="person">v<sub>P</sub></span>` +
+    ` = <span class="band">(${fmtS(vL)} m/s)</span> + <span class="person">(${fmtS(vP)} m/s)</span>` +
+    ` = <b class="res">${fmtS(vr)} m/s</b>`;
+}
+
+/* ---------- Anzeige ---------- */
+function renderStatus() {
+  $('s_t').textContent = fmt(S.t, 1) + ' s';
+  $('s_x').textContent = 'x = ' + fmt(S.x, 2) + ' m';
+  const { vr } = v();
+  if (!$('c_sw').checked) { $('sw').innerHTML = ''; return; }
+  let h = `⏱ Stoppuhr <b>${S.passFull ? fmt(S.pass, 2) + ' s' : '–'}</b>`;
+  if (S.lap) {
+    h += ` <span id="lap">· letzter Durchgang: 10 m in ${fmt(S.lap.T, 2)} s → ` +
+         `10 m / ${fmt(S.lap.T, 2)} s = ${fmt(10 / S.lap.T, 2)} m/s` +
+         `${S.lap.mixed ? ' (Regler während des Durchgangs verstellt)' : ''}</span>`;
+  } else if (vr === 0) {
+    h += ` <span id="lap">· die Person kommt nicht vom Fleck (v<sub>res</sub> = 0)</span>`;
+  }
+  $('sw').innerHTML = h;
+}
+function render() {
+  const { vL, vP } = v();
+  if (vP > 0) S.dir = 1; else if (vP < 0) S.dir = -1;
+  $('vl_o').textContent = fmtS(vL) + ' m/s';
+  $('vp_o').textContent = fmtS(vP) + ' m/s';
+  renderScene(); renderVectors(); renderStatus();
+  $('b_start').disabled = S.phase === 'running';
+  $('b_pause').disabled = S.phase !== 'running';
+}
+
+/* ---------- Ablauf ---------- */
+function loop(now) {
+  if (S.phase !== 'running') { S.last = null; return; }
+  if (S.last !== null) {
+    let dt = Math.min(0.05, (now - S.last) / 1000) * +$('speed').value;
+    while (dt > 0) { const h = Math.min(dt, 0.01); step(h); dt -= h; }
+  }
+  S.last = now;
+  render();
+  requestAnimationFrame(loop);
+}
+function start() {
+  if (S.phase === 'running') return;
+  if (S.phase === 'idle' && S.x === 0 && v().vr < 0) {            // rückwärts: am rechten Ende beginnen
+    S.x = LEN - 1e-9; S.marks = [{ xg: S.x, u: S.x }];
+  }
+  S.phase = 'running'; S.last = null;
+  render();
+  requestAnimationFrame(loop);
+}
+function pause() { if (S.phase === 'running') { S.phase = 'paused'; render(); } }
+function reset() {
+  Object.assign(S, { phase: 'idle', t: 0, x: 0, s: 0, gait: 0, last: null,
+                     marks: [{ xg: 0, u: 0 }], pass: 0, passFull: true, passMixed: false, passV: null, lap: null });
+  render();
+}
+
+$('b_start').onclick = start;
+$('b_pause').onclick = pause;
+$('b_reset').onclick = reset;
+$('vl0').onclick = () => { $('vl').value = 0; render(); };
+$('vp0').onclick = () => { $('vp').value = 0; render(); };
+for (const id of ['vl', 'vp', 'c_sw', 'c_marks', 'speed']) $(id).addEventListener('input', render);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && document.activeElement.tagName !== 'SELECT') {
+    e.preventDefault();
+    S.phase === 'running' ? pause() : start();
+  }
+});
+reset();
+</script>
+</body>
+</html>

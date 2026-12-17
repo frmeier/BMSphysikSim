@@ -5,6 +5,17 @@ Dieses Repository enthält eine Auswahl von Simulationen, die ich mit Claude.ai 
 
 Die Simulationen sind in HTML und JavaScript verfasst, alles in einer Datei. Ein Klick auf den Namen öffnet die Simulation direkt im Browser. Alternativ kann man die HTML-Datei herunterladen und lokal öffnen, eine Internetverbindung ist dafür nicht nötig.
 
+Inhalt
+------
+
+* [Simulationen](#simulationen)
+  * [Thermodynamik](#thermodynamik): [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) · [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) · [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html)
+  * [Kinematik](#kinematik): [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html)
+  * [Schwingungen und Wellen](#schwingungen-und-wellen): [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html)
+* [Dokumentation](#dokumentation)
+* [Hintergrund](#hintergrund)
+* [Lizenz](#lizenz)
+
 Simulationen
 ------------
 

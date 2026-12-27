@@ -9,7 +9,7 @@ Inhalt
 ------
 
 * [Simulationen](#simulationen)
-  * [Thermodynamik](#thermodynamik): [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) · [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) · [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html)
+  * [Thermodynamik](#thermodynamik): [Mischung Eis-Wasser](https://frmeier.github.io/BMSphysikSim/Mischung_Wasser_Eis.html) · [Erhitzen mit Dampf](https://frmeier.github.io/BMSphysikSim/Dampf_Einleiten.html) · [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html) · [Eis auf Lava](https://frmeier.github.io/BMSphysikSim/Lava_Eis.html)
   * [Kinematik](#kinematik): [Laufband am Flughafen](https://frmeier.github.io/BMSphysikSim/Laufband_Flughafen.html) · [Aufschlag beim Tennis](https://frmeier.github.io/BMSphysikSim/Tennis_Aufschlag.html)
   * [Schwingungen und Wellen](#schwingungen-und-wellen): [Huygenssches Prinzip in einer Wellenwanne](https://frmeier.github.io/BMSphysikSim/Huygens_Wellenwanne.html) · [Schall um die Hausecke](https://frmeier.github.io/BMSphysikSim/Schall_um_die_Ecke.html)
 * [Dokumentation](#dokumentation)
@@ -32,6 +32,10 @@ Simulationen
 * [Suppe tiefkühlen](https://frmeier.github.io/BMSphysikSim/Suppe_Tiefkuehlen.html) ([Quelltext](Suppe_Tiefkuehlen.html))
 
   Zum Beispiel aus dem Buch: Welche Energie muss ein Tiefkühler einer Suppe (700 g, 25 °C, vor allem Wasser) entziehen, damit sie −18 °C erreicht? Masse, Anfangstemperatur, Endtemperatur und Kühlleistung sind einstellbar. Das Wärme-Temperatur-Diagramm zeigt die drei Abschnitte Q₁ (flüssige Suppe abkühlen), Q₂ (gefrieren) und Q₃ (Eis abkühlen) wie im Buch, eine Tabelle die zugehörigen Formeln und Werte. Die Temperatur wird als homogen angenommen, die Kühlleistung als konstant.
+
+* [Eis auf Lava](https://frmeier.github.io/BMSphysikSim/Lava_Eis.html) ([Quelltext](Lava_Eis.html))
+
+  Von Minecraft inspirierte Variante der Mischung Eis-Wasser, entstanden aus der Frage eines Kindes: Eiswürfel liegen auf heisser Lava. Masse und Temperatur von Lava und Eis sowie die Leistung sind einstellbar. Auf der Seite des Wassers schmilzt das Eis, das Wasser siedet und verdampft; auf der Seite der Lava erstarrt diese bei 1000 °C zu Gestein (im Spiel: Obsidian). Im geschlossenen Gefäss bleibt der Dampf drin und erwärmt sich weiter, im offenen entweicht er. Das Wärme-Temperatur-Diagramm markiert den Punkt, an dem die Lava ganz erstarrt ist, und lässt sich auf den Bereich des Wassers zoomen. Ein Erklärfenster nennt die Stoffwerte der Lava mit Quellen. Pixelgrafik frei gezeichnet.
 
 
 ### Kinematik

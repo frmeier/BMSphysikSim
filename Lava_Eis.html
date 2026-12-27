@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eis auf Lava – Wärme-Temperatur-Diagramm</title>
+<style>
+  :root{
+    --lava:#ea580c; --cold:#1d4ed8; --ink:#1f2937; --muted:#6b7280; --obs:#2e1f4a;
+    --line:#d6d6d0; --bg:#f6f6f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);font-size:17px;line-height:1.35}
+  header{padding:12px 20px 2px}
+  h1{font-size:1.35rem;margin:0}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:2px}
+  main{padding:10px 20px 8px;display:grid;gap:14px;
+       grid-template-columns:minmax(300px,2fr) minmax(420px,3fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  svg{display:block;width:100%;height:auto}
+  #scene{max-width:600px;margin:0 auto;image-rendering:pixelated}
+  .lava{color:var(--lava)} .cold{color:var(--cold)}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;margin-top:6px;font-variant-numeric:tabular-nums}
+  th,td{padding:3px 6px;text-align:right;border-bottom:1px solid #eee;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  #status{margin-top:6px;min-height:3.4em;font-size:1rem}
+  #status .line{margin:2px 0}
+  #status .f{color:var(--muted);margin-left:.4em;white-space:nowrap}
+  .controls{grid-column:1/-1;display:grid;gap:14px;
+            grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .group h3{margin:0 0 6px;font-size:1rem}
+  .row{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;margin:4px 0 10px}
+  .row input[type=range]{grid-column:1/-1;grid-row:2;height:28px}
+  .row output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  input[type=range]{width:100%;accent-color:#374151}
+  input:disabled,select:disabled{opacity:.45}
+  .seg{display:flex;gap:0;margin:4px 0 8px}
+  .seg label{flex:1;text-align:center;border:1px solid #9ca3af;padding:6px 4px;cursor:pointer;font-weight:600;font-size:.95rem}
+  .seg label:first-child{border-radius:8px 0 0 8px}
+  .seg label:last-child{border-radius:0 8px 8px 0;border-left:0}
+  .seg input{display:none}
+  .seg label:has(input:checked){background:#1f2937;color:#fff;border-color:#1f2937}
+  .seg label:has(input:disabled){opacity:.5;cursor:default}
+  .buttons{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+  button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #9ca3af;
+         background:#fff;cursor:pointer}
+  button.primary{background:#1f2937;color:#fff;border-color:#1f2937}
+  button:disabled{opacity:.4;cursor:default}
+  select{font:inherit;padding:3px 6px;border-radius:6px}
+  .note{font-size:.85rem;color:var(--muted)}
+  label.chk{display:block;margin:4px 0}
+  a.more{color:#1d4ed8;font-weight:600;cursor:pointer;text-decoration:underline}
+  dialog{max-width:720px;width:calc(100% - 30px);border:0;border-radius:12px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(20,30,45,.45)}
+  .dlg{padding:18px 22px;font-size:16px}
+  .dlg h3{margin:0 0 6px;font-size:20px}
+  .dlg h4{margin:16px 0 4px;font-size:16px}
+  .dlg p{margin:6px 0}
+  .dlg table{font-size:14px}
+  .dlg td{white-space:normal}
+  .dlg .close{float:right;font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer}
+  .dlg .src{font-size:13px;color:var(--muted)}
+  .warnbox{background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 12px;margin:10px 0}
+  footer{padding:4px 20px 16px;font-size:.82rem;color:var(--muted)}
+  @media (max-width:900px){ main{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Eis auf Lava – Wärme-Temperatur-Diagramm</h1>
+  <div class="sub">Eiswürfel liegen auf heisser Lava. Die Wärme fliesst mit konstanter Leistung P von der Lava zum Eis, bis beide gleich warm sind – oder bis nichts mehr da ist, das Wärme aufnehmen kann.
+    <a class="more" id="moreLink">Erklärungen und Quellen</a></div>
+</header>
+
+<main>
+  <section class="card">
+    <svg id="scene" viewBox="0 0 460 350" shape-rendering="crispEdges" aria-label="Gefäss mit Lava und Eiswürfeln"></svg>
+    <table>
+      <thead><tr><th></th><th>T</th><th colspan="3" style="text-align:center">Masse</th></tr></thead>
+      <tbody>
+        <tr><td class="lava"><b>Lava</b></td><td id="r_tl"></td><td id="r_ll" colspan="2"></td><td id="r_ls"></td></tr>
+        <tr><td class="cold"><b>Wasser</b></td><td id="r_tw"></td><td id="r_wi"></td><td id="r_wl"></td><td id="r_wd"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <svg id="diagram" viewBox="0 0 820 515" aria-label="Wärme-Temperatur-Diagramm"></svg>
+    <div id="status"></div>
+  </section>
+
+  <section class="controls">
+    <div class="card group">
+      <h3 class="lava">Lava (heiss)</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="ml" min="0" max="1000" step="10" value="1000"><output id="ml_o"></output></label>
+      <label class="row"><span>Temperatur T</span><input type="range" id="tl" min="1000" max="1200" step="5" value="1150"><output id="tl_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3 class="cold">Eis (kalt)</h3>
+      <label class="row"><span>Masse m</span><input type="range" id="mi" min="0" max="1000" step="10" value="100"><output id="mi_o"></output></label>
+      <label class="row"><span>Temperatur T</span><input type="range" id="ti" min="-50" max="0" step="1" value="-10"><output id="ti_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3>Gefäss und Wärmefluss</h3>
+      <div class="seg">
+        <label><input type="radio" name="vessel" id="v_closed" value="closed" checked> geschlossen</label>
+        <label><input type="radio" name="vessel" id="v_open" value="open"> offen</label>
+      </div>
+      <div class="note" id="vessel_note"></div>
+      <label class="row"><span>Leistung P</span><input type="range" id="pw" min="100" max="5000" step="100" value="1000"><output id="pw_o"></output></label>
+    </div>
+    <div class="card group">
+      <h3>Simulation</h3>
+      <div class="buttons">
+        <button id="b_start" class="primary">Start</button>
+        <button id="b_pause">Pause</button>
+        <button id="b_reset">Zurücksetzen</button>
+      </div>
+      <label class="row"><span>Zeitraffer</span>
+        <select id="speed">
+          <option value="auto" selected>automatisch</option>
+          <option value="1">1 × (Echtzeit)</option><option value="10">10 ×</option>
+          <option value="50">50 ×</option><option value="100">100 ×</option>
+        </select></label>
+      <div class="note" id="speed_note"></div>
+      <label class="chk"><input type="checkbox" id="zoom"> Zoom auf −60 bis 160 °C (Wasser)</label>
+      <label class="chk"><input type="checkbox" id="pred"> Verlauf vorher anzeigen (Vorhersage)</label>
+      <div class="note">Leertaste: Start / Pause</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <button class="close" id="dlgClose">Schliessen</button>
+    <h3>Eis auf Lava – was hier gerechnet wird</h3>
+
+    <p>Die Lava ist heiss, das Eis kalt. Darum fliesst Wärme von der Lava zum Eis. Die Lava gibt so viel Wärme ab, wie das Eis aufnimmt: Was die eine Seite verliert, gewinnt die andere. Das ist der <b>Energieerhaltungssatz</b>. Jede Seite durchläuft dabei mehrere Abschnitte:</p>
+    <table>
+      <tr><th>Eis / Wasser / Dampf</th><th style="text-align:left">Wärme</th></tr>
+      <tr><td>Eis erwärmt sich bis 0 °C</td><td style="text-align:left">ΔQ = m·c<sub>Eis</sub>·ΔT</td></tr>
+      <tr><td>Eis schmilzt bei 0 °C</td><td style="text-align:left">ΔQ = m·L<sub>f</sub></td></tr>
+      <tr><td>Wasser erwärmt sich bis 100 °C</td><td style="text-align:left">ΔQ = m·c<sub>Wasser</sub>·ΔT</td></tr>
+      <tr><td>Wasser verdampft bei 100 °C</td><td style="text-align:left">ΔQ = m·L<sub>v</sub></td></tr>
+      <tr><td>Dampf erwärmt sich (nur geschlossenes Gefäss)</td><td style="text-align:left">ΔQ = m·c<sub>Dampf</sub>·ΔT</td></tr>
+    </table>
+    <table>
+      <tr><th>Lava</th><th style="text-align:left">Wärme</th></tr>
+      <tr><td>flüssige Lava kühlt ab bis 1000 °C</td><td style="text-align:left">ΔQ = m·c<sub>Lava</sub>·ΔT</td></tr>
+      <tr><td>Lava erstarrt bei 1000 °C zu Gestein</td><td style="text-align:left">ΔQ = m·L<sub>Lava</sub></td></tr>
+      <tr><td>Gestein kühlt weiter ab</td><td style="text-align:left">ΔQ = m·c<sub>Gestein</sub>·ΔT</td></tr>
+    </table>
+    <p>Während eines Phasenübergangs (schmelzen, verdampfen, erstarren) bleibt die Temperatur gleich, obwohl Wärme fliesst. Im Diagramm sind das die waagrechten Stücke.</p>
+
+    <h4>Geschlossenes oder offenes Gefäss</h4>
+    <p><b>Geschlossen:</b> Der Dampf bleibt im Gefäss. Er erwärmt sich weiter, bis er gleich heiss ist wie die Lava. Erst dann hört der Wärmefluss auf. Vereinfachung: Wir tun so, als bliebe der Druck beim Normaldruck, etwa weil sich der Deckel wie ein Kolben hebt. In einem starren, dichten Gefäss würde der Druck stark ansteigen, und Wasser würde erst bei höherer Temperatur sieden.</p>
+    <p><b>Offen:</b> Der Dampf entweicht sofort. Das Wasser kann darum nie wärmer als 100 °C werden. Sobald alles Wasser verdampft ist, ist auf der kalten Seite nichts mehr da, das Wärme aufnehmen könnte. Die Lava behält dann ihre Temperatur.</p>
+
+    <h4>Wann ist die Lava erstarrt?</h4>
+    <p>Echte Basaltlava erstarrt nicht bei einer einzigen Temperatur, sondern nach und nach zwischen etwa 1200 °C und 1000 °C. Unterhalb von etwa 1000 °C ist ein Lavastrom ganz fest, innen aber noch sehr heiss. Zur Vereinfachung rechnen wir wie beim Eis mit einer festen Erstarrungstemperatur von 1000 °C. Im Diagramm ist der Punkt markiert, an dem die ganze Lava erstarrt ist.</p>
+
+    <h4>Stoffwerte und Quellen</h4>
+    <table>
+      <tr><th>Grösse</th><th>Wert</th><th style="text-align:left">Quelle</th></tr>
+      <tr><td>c<sub>Lava</sub> (flüssige Basaltlava)</td><td>1450 J/(kg·K)</td><td style="text-align:left">Lesher &amp; Spera (2015): typischer Wert für Basaltmagma bei 1200 °C</td></tr>
+      <tr><td>L<sub>Lava</sub> (Erstarrungswärme)</td><td>500 kJ/kg</td><td style="text-align:left">Lesher &amp; Spera (2015): Wärme, um Gabbro (Gestein gleicher Zusammensetzung wie Basalt) ganz zu schmelzen</td></tr>
+      <tr><td>c<sub>Gestein</sub> (festes Basaltgestein)</td><td>1000 J/(kg·K)</td><td style="text-align:left">gerundeter Mittelwert; gemessen wurden für Basaltglas 820 J/(kg·K) bei 40 °C bis 1270 J/(kg·K) bei 1000 °C</td></tr>
+      <tr><td>Erstarrungstemperatur</td><td>1000 °C</td><td style="text-align:left">USGS: Ein Lavastrom ist ganz erstarrt, wenn er unter etwa 1000 °C abgekühlt ist</td></tr>
+      <tr><td>Temperatur von Lava</td><td>1000–1200 °C</td><td style="text-align:left">USGS: Basaltlava auf Hawaii bricht meist mit 1150–1200 °C aus</td></tr>
+      <tr><td>c<sub>Eis</sub>, c<sub>Wasser</sub></td><td>2100 / 4180 J/(kg·K)</td><td style="text-align:left">wie in den anderen Simulationen</td></tr>
+      <tr><td>L<sub>f</sub>, L<sub>v</sub> (Wasser)</td><td>334 / 2257 kJ/kg</td><td style="text-align:left">wie in den anderen Simulationen</td></tr>
+      <tr><td>c<sub>Dampf</sub></td><td>2000 J/(kg·K)</td><td style="text-align:left">gerundeter Tabellenwert für Wasserdampf bei Normaldruck; er ändert sich mit der Temperatur</td></tr>
+    </table>
+    <p class="src">Quellen:
+      C. E. Lesher, F. J. Spera: <i>Thermodynamic and Transport Properties of Silicate Melts and Magma.</i> In: The Encyclopedia of Volcanoes, 2. Aufl., Academic Press 2015
+      (<a href="https://magma.geol.ucsb.edu/papers/Lesher%2CSpera_EoV.pdf" target="_blank" rel="noopener">PDF</a>) ·
+      Messwerte Basaltglas: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7409246/table/tbl4" target="_blank" rel="noopener">PMC7409246, Tabelle 4</a> ·
+      USGS Volcano Watch: <a href="https://www.usgs.gov/observatories/hvo/news/volcano-watch-how-do-lava-flows-cool-and-how-long-does-it-take" target="_blank" rel="noopener">How do lava flows cool and how long does it take?</a> ·
+      USGS Volcano Watch: <a href="https://www.usgs.gov/observatories/hvo/news/volcano-watch-taking-kilaueas-temperature" target="_blank" rel="noopener">Taking Kīlauea's temperature</a></p>
+
+    <h4>Und was hat das mit Minecraft zu tun?</h4>
+    <p>Die Idee stammt aus Minecraft. Dort entsteht <b>Obsidian</b>, wenn Wasser auf Lava fliesst. Obsidian gibt es auch in Wirklichkeit: Es ist vulkanisches Glas, also Lava, die so schnell abkühlt, dass sich keine Kristalle bilden können. Langsam abgekühlte Basaltlava wird meist zu dunklem Basaltgestein. Hier heisst das erstarrte Gestein trotzdem Obsidian, als Anlehnung an das Spiel. Die Bilder sind eigene Zeichnungen im Pixelstil, keine Grafiken aus dem Spiel.</p>
+
+    <div class="warnbox"><b>Achtung, in Wirklichkeit gefährlich:</b> Trifft Wasser oder Eis auf echte Lava, kann es schlagartig verdampfen. Dabei können heisse Lavafetzen herumspritzen. Die Simulation rechnet dagegen ganz gemütlich mit gleichmässigem Wärmefluss.</div>
+
+    <h4>Was vereinfacht ist</h4>
+    <p>Die Temperatur ist in jedem Stoff überall gleich (homogen). Die Leistung P ist konstant. Es geht keine Wärme an die Umgebung oder ans Gefäss verloren. Die Stoffwerte ändern sich in Wirklichkeit mit der Temperatur, hier sind sie konstant.</p>
+  </div>
+</dialog>
+
+<footer>
+  Stoffwerte: siehe «Erklärungen und Quellen». Modell: Temperatur in jedem Stoff homogen, konstante Leistung, keine Wärmeverluste, Normaldruck.
+  Bilder im Pixelstil frei gezeichnet, angelehnt an Minecraft.
+  &nbsp;·&nbsp; Prompt: F. Meier
+</footer>
+
+<script>
+"use strict";
+/* ---------- Stoffwerte ---------- */
+const C_I = 2100, C_W = 4180, C_D = 2000, LF = 334000, LV = 2257000;   // Wasser
+const C_LL = 1450, C_LS = 1000, L_L = 500000, T_S = 1000;                // Lava
+const $ = id => document.getElementById(id);
+const P = {};
+const S = { phase: 'idle', Q: 0, t: 0, last: null, puffs: [], flash: null, lastScene: 0, dirty: true };
+
+/* ---------- Physik ----------
+   Wasser: Wärmeinhalt H bezogen auf Eis bei 0 °C.  Lava: bezogen auf festes Gestein bei 0 °C.
+   Die Lava gibt Q ab (H_L = H_L0 − Q), das Wasser nimmt Q auf (H_W = H_W0 + Q).                    */
+function waterKnots(m) { const h1 = m * LF, h2 = h1 + m * C_W * 100, h3 = h2 + m * LV; return [0, h1, h2, h3]; }
+function Tw(H, m) {
+  const [, h1, h2, h3] = waterKnots(m);
+  if (H < 0) return H / (m * C_I);
+  if (H <= h1) return 0;
+  if (H <= h2) return (H - h1) / (m * C_W);
+  if (H <= h3) return 100;
+  return 100 + (H - h3) / (m * C_D);
+}
+function waterParts(H, m) {           // Massen in kg: Eis, flüssig, Dampf
+  const [, h1, h2, h3] = waterKnots(m);
+  if (H <= 0) return [m, 0, 0];
+  if (H <= h1) { const f = H / h1; return [m * (1 - f), m * f, 0]; }
+  if (H <= h2) return [0, m, 0];
+  if (H <= h3) { const f = (H - h2) / (m * LV); return [0, m * (1 - f), m * f]; }
+  return [0, 0, m];
+}
+function lavaKnots(m) { const a = m * C_LS * T_S; return [a, a + m * L_L]; }
+function Tl(H, m) {
+  const [a, b] = lavaKnots(m);
+  if (H <= a) return H / (m * C_LS);
+  if (H <= b) return T_S;
+  return T_S + (H - b) / (m * C_LL);
+}
+function lavaLiquidFrac(H, m) { const [a, b] = lavaKnots(m); return Math.min(1, Math.max(0, (H - a) / (b - a))); }
+
+function readParams() {
+  P.ml = +$('ml').value / 1000; P.tl = +$('tl').value;
+  P.mi = +$('mi').value / 1000; P.ti = +$('ti').value;
+  P.pow = +$('pw').value;
+  P.open = $('v_open').checked;
+  P.valid = P.ml > 0 && P.mi > 0;
+  if (!P.valid) { P.Qend = 0; return; }
+  const [a, b] = lavaKnots(P.ml);
+  P.Hl0 = b + P.ml * C_LL * (P.tl - T_S);
+  P.Hw0 = P.mi * C_I * P.ti;
+  P.h3 = waterKnots(P.mi)[3];
+  P.Qvap = P.h3 - P.Hw0;                 // bis alles verdampft ist
+  P.QsStart = P.Hl0 - b;                 // Lava beginnt zu erstarren
+  P.QsEnd = P.Hl0 - a;                   // Lava ganz erstarrt
+  const TwQ = q => Tw(P.open ? Math.min(P.Hw0 + q, P.h3) : P.Hw0 + q, P.mi);
+  const d = q => Tl(P.Hl0 - q, P.ml) - TwQ(q), eps = 1e-9;
+  if (P.open && d(P.Qvap) > eps) { P.Qend = P.Qvap; P.endReason = 'empty'; return; }
+  let lo = 0, hi = P.open ? P.Qvap : 1;
+  if (!P.open) while (d(hi) > eps) hi *= 2;
+  for (let k = 0; k < 200; k++) { const mid = (lo + hi) / 2; if (d(mid) > eps) lo = mid; else hi = mid; }
+  P.Qend = hi; P.endReason = 'equal';
+}
+function current(Q = S.Q) {
+  const Hl = P.Hl0 - Q, Hw = P.open ? Math.min(P.Hw0 + Q, P.h3) : P.Hw0 + Q;
+  const [wi, wl, wd] = waterParts(Hw, P.mi);
+  const esc = P.open ? wd : 0;
+  return { Q, Hl, Hw, tl: Tl(Hl, P.ml), tw: Tw(Hw, P.mi), lf: lavaLiquidFrac(Hl, P.ml),
+           wi, wl, wd: P.open ? 0 : wd, esc };
+}
+
+/* ---------- Formatierung ---------- */
+function fmt(x, d = 0) {
+  if (!isFinite(x)) return '–';
+  let s = Math.abs(x).toFixed(d);
+  let [i, f] = s.split('.');
+  if (i.length > 3) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+  const neg = x < 0 && Number(s) !== 0;
+  return (neg ? '−' : '') + i + (f ? ',' + f : '');
+}
+function fmtTime(t) { return t < 120 ? fmt(t, 1) + ' s' : fmt(t, 0) + ' s (' + fmt(t / 60, 1) + ' min)'; }
+function niceAxis(raw) {
+  const rough = raw / 6, mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st >= rough);
+  return { max: Math.ceil(raw / step - 1e-9) * step, step };
+}
+function speedFactor() {
+  const v = $('speed').value;
+  return v === 'auto' ? Math.max(1, (P.Qend || 1) / P.pow / 15) : +v;
+}
+
+/* ---------- Pixel-Hilfen ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const mix = (c1, c2, a) => c1.map((v, i) => Math.round(v + a * (c2[i] - v)));
+const rgb = c => `rgb(${c.join(',')})`;
+const shade = (c, k) => c.map(v => Math.max(0, Math.min(255, Math.round(v * k))));
+const CELL = 12;
+const V = { x0: 72, x1: 384, top: 70, bottom: 320 };   // Gefäss aussen
+V.ix0 = V.x0 + CELL; V.ix1 = V.x1 - CELL; V.ib = V.bottom - CELL;
+const COLS = (V.ix1 - V.ix0) / CELL;   // 24
+
+let STONE = '';
+(function buildStone() {
+  const r = rng(7), cells = [];
+  for (let y = V.top; y < V.bottom; y += CELL) { cells.push([V.x0, y]); cells.push([V.ix1, y]); }
+  for (let x = V.ix0; x < V.ix1; x += CELL) cells.push([x, V.ib]);
+  const lid = [];
+  for (let x = V.x0; x < V.x1; x += CELL) lid.push([x, V.top - CELL]);
+  const draw = list => list.map(([x, y]) => {
+    let s = `<rect x="${x}" y="${y}" width="12" height="12" fill="#7d7d7d"/>`;
+    for (let i = 0; i < 3; i++) {
+      const px = x + Math.floor(r() * 3) * 4, py = y + Math.floor(r() * 3) * 4;
+      s += `<rect x="${px}" y="${py}" width="4" height="4" fill="${r() < .5 ? '#626262' : '#999999'}"/>`;
+    }
+    return s + `<rect x="${x}" y="${y}" width="12" height="12" fill="none" stroke="#4b4b4b" stroke-width=".6"/>`;
+  }).join('');
+  STONE = draw(cells);
+  STONE_LID = draw(lid);
+})();
+var STONE_LID;
+
+const LAVA_ROWS_MAX = 8;
+let lavaCells = [];      // pro Zelle: Erstarrungs-Reihenfolge und Rauschen
+function buildLavaCells(rows) {
+  const r = rng(11);
+  lavaCells = [];
+  for (let row = 0; row < rows; row++) for (let c = 0; c < COLS; c++)
+    lavaCells.push({ row, c, prio: row + 1.1 * r(), n: [r(), r(), r(), r()] });
+  const order = [...lavaCells].sort((a, b) => a.prio - b.prio);
+  order.forEach((cell, i) => cell.rank = i);
+}
+
+/* Lavafarbe: 1200 °C gelborange, 1000 °C rotorange; erstarrt: Obsidian, glüht noch, solange heiss */
+function lavaRGB(T) { return mix([200, 50, 12], [255, 190, 40], Math.min(1, Math.max(0, (T - 1000) / 200))); }
+function obsGlow(T) { return Math.min(1, Math.max(0, (T - 350) / 650)); }
+function waterRGB(T) { return mix([30, 80, 200], [125, 211, 252], Math.min(1, Math.max(0, T / 100))); }
+function iceRGB(T) { return mix([150, 195, 250], [215, 236, 255], Math.min(1, Math.max(0, (T + 50) / 50))); }
+
+/* ---------- Thermometer ---------- */
+function thermo(x, T, label, color, side) {
+  const yOf = t => 296 - (Math.max(-50, Math.min(1200, t)) + 50) / 1250 * 196;
+  let s = `<text x="${x}" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="${color}" shape-rendering="auto">${label}</text>`;
+  s += `<rect x="${x-6}" y="96" width="12" height="210" rx="6" fill="#fff" stroke="#374151" stroke-width="1.5" shape-rendering="auto"/>`;
+  const fillCol = side < 0 ? rgb(lavaRGB(Math.max(T, 1000))) : '#3b82f6';
+  if (isFinite(T)) { const y = yOf(T); s += `<rect x="${x-3}" y="${y}" width="6" height="${312 - y}" fill="${fillCol}"/>`; }
+  s += `<circle cx="${x}" cy="314" r="11" fill="${fillCol}" stroke="#374151" stroke-width="1.5" shape-rendering="auto"/>`;
+  for (const t of [0, 500, 1000]) {
+    const y = yOf(t), dx = side < 0 ? 1 : -1;
+    s += `<line x1="${x + dx*6}" x2="${x + dx*11}" y1="${y}" y2="${y}" stroke="#374151"/>`;
+    s += `<text x="${x + dx*13}" y="${y + 4}" font-size="10" fill="#6b7280" text-anchor="${side<0?'start':'end'}" shape-rendering="auto">${t}</text>`;
+  }
+  s += `<text x="${x + (side < 0 ? -4 : 4)}" y="342" text-anchor="${side < 0 ? 'start' : 'end'}" font-size="14" font-weight="700" fill="#1f2937" shape-rendering="auto">${isFinite(T) ? fmt(T, 0) + ' °C' : '–'}</text>`;
+  return s;
+}
+
+/* ---------- Szene ---------- */
+function sceneGeom(c) {
+  const rows = Math.max(1, Math.round(P.ml * 1000 / 1000 * LAVA_ROWS_MAX));
+  const lavaTop = V.ib - rows * CELL;
+  const wH = c.wl * 1000 > 0.5 ? Math.max(4, Math.round(c.wl * 1000 * 0.08 / 4) * 4) : 0;
+  return { rows, lavaTop, wH, surf: lavaTop - wH };
+}
+
+function renderScene(c, now) {
+  if (!P.valid) { $('scene').innerHTML = STONE + thermo(30, NaN, 'Lava', 'var(--lava)', -1) + thermo(430, NaN, 'Wasser', 'var(--cold)', 1); return; }
+  const g = sceneGeom(c);
+  if (lavaCells.length !== g.rows * COLS) buildLavaCells(g.rows);
+  let s = '';
+  // Hintergrund im Gefäss
+  s += `<rect x="${V.ix0}" y="${V.top}" width="${V.ix1 - V.ix0}" height="${V.ib - V.top}" fill="#e8eef5"/>`;
+  // geschlossenes Gefäss: Dampfwolke unter dem Deckel
+  if (!P.open && c.wd > 0) {
+    const frac = c.wd / P.mi, r = rng(3), maxRows = Math.max(1, Math.floor((g.surf - V.top - 24) / CELL));
+    const cells = [];
+    for (let row = 0; row < maxRows; row++) for (let col = 0; col < COLS; col++) cells.push([row, col, row + 1.5 * r()]);
+    cells.sort((a, b) => a[2] - b[2]);
+    const n = Math.round(frac * Math.min(cells.length, COLS * 4));
+    const tint = mix([245, 245, 245], [254, 215, 170], 0.5 * Math.min(1, Math.max(0, (c.tw - 100) / 900)));
+    for (let i = 0; i < n; i++) {
+      const [row, col] = cells[i], wob = Math.round(Math.sin(now / 600 + col) * 1);
+      s += `<rect x="${V.ix0 + col * CELL}" y="${V.top + row * CELL + wob}" width="12" height="12" fill="${rgb(shade(tint, (col + row) % 2 ? 1 : .94))}" opacity=".9"/>`;
+    }
+  }
+  // Lava
+  const nSolid = Math.round((1 - c.lf) * lavaCells.length), flick = Math.floor(now / 220);
+  const liqCol = lavaRGB(c.tl), glow = obsGlow(c.tl);
+  for (const cell of lavaCells) {
+    const x = V.ix0 + cell.c * CELL, y = g.lavaTop + cell.row * CELL;
+    if (cell.rank < nSolid) {
+      const base = mix([30, 21, 48], [120, 30, 20], glow * 0.8);
+      s += `<rect x="${x}" y="${y}" width="12" height="12" fill="${rgb(base)}"/>`;
+      if (cell.n[0] < .5) s += `<rect x="${x + 2 + Math.floor(cell.n[1] * 2) * 4}" y="${y + 2 + Math.floor(cell.n[2] * 2) * 4}" width="4" height="4" fill="${rgb(mix([70, 48, 110], [230, 90, 30], glow))}"/>`;
+    } else {
+      for (let k = 0; k < 4; k++) {
+        const nn = (cell.n[k] + 0.37 * ((flick + cell.c * 3 + k) % 5)) % 1;
+        const col = shade(liqCol, 0.8 + 0.4 * nn);
+        s += `<rect x="${x + (k % 2) * 6}" y="${y + (k >> 1) * 6}" width="6" height="6" fill="${rgb(col)}"/>`;
+      }
+    }
+  }
+  // Wasser auf der Lava
+  if (g.wH > 0) {
+    const wc = waterRGB(c.tw);
+    s += `<rect x="${V.ix0}" y="${g.surf}" width="${V.ix1 - V.ix0}" height="${g.wH}" fill="${rgb(wc)}" opacity=".85"/>`;
+    for (let col = 0; col < COLS; col++) if ((col + Math.floor(now / 400)) % 3 === 0)
+      s += `<rect x="${V.ix0 + col * CELL}" y="${g.surf}" width="8" height="2" fill="#dbeafe" opacity=".8"/>`;
+  }
+  // Eiswürfel
+  if (c.wi * 1000 > 0.05) {
+    const n = Math.min(8, Math.max(1, Math.round(P.mi * 1000 / 60)));
+    const per = c.wi * 1000 / n, side = Math.max(4, Math.round(7 * Math.cbrt(per) / 2) * 2);
+    const gap = (V.ix1 - V.ix0) / n, ic = iceRGB(c.tw);
+    for (let i = 0; i < n; i++) {
+      const x = Math.round(V.ix0 + gap * (i + 0.5) - side / 2), y = Math.round(g.surf - 0.7 * side);
+      s += `<rect x="${x}" y="${y}" width="${side}" height="${side}" fill="${rgb(ic)}" stroke="#5b8fd6" stroke-width="1.5"/>`;
+      const q = Math.max(2, Math.round(side / 4));
+      s += `<rect x="${x + q}" y="${y + q}" width="${q}" height="${q}" fill="#f5fbff"/><rect x="${x + 2*q}" y="${y + 2*q}" width="${q}" height="${q}" fill="${rgb(shade(ic, .9))}"/>`;
+    }
+  }
+  // Dampfwölkchen
+  for (const p of S.puffs) {
+    const a = Math.max(0, Math.min(1, p.life / p.max));
+    s += `<rect x="${Math.round(p.x)}" y="${Math.round(p.y)}" width="${p.s}" height="${p.s}" fill="#f3f4f6" stroke="#cbd5e1" stroke-width=".8" opacity="${(0.9 * a).toFixed(2)}"/>`;
+  }
+  // Gefäss und Deckel
+  s += STONE;
+  if (!P.open) s += STONE_LID;
+  // Lava-Beschriftung
+  s += `<text x="${V.ix0 + 4}" y="${V.ib - 4}" font-size="11" font-weight="700" fill="#fff" opacity=".85" shape-rendering="auto">${c.lf > 0.001 ? 'Lava' : 'Obsidian'}</text>`;
+  s += thermo(30, c.tl, 'Lava', 'var(--lava)', -1);
+  s += thermo(430, c.tw, 'Wasser', 'var(--cold)', 1);
+  // Meldung
+  if (S.flash && now < S.flash.until) {
+    const w = 8 * S.flash.text.length + 30;
+    s += `<g shape-rendering="auto"><rect x="${228 - w/2}" y="${V.top + 20}" width="${w}" height="34" rx="6" fill="#1f2937" opacity=".9"/>
+          <text x="228" y="${V.top + 43}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${S.flash.text}</text></g>`;
+  }
+  $('scene').innerHTML = s;
+}
+
+function updatePuffs(dt, c, boiling) {
+  const g = sceneGeom(c);
+  if (boiling) {
+    S.spawn = (S.spawn || 0) + dt * (8 + P.pow / 300);
+    while (S.spawn >= 1) {
+      S.spawn -= 1;
+      S.puffs.push({ x: V.ix0 + Math.random() * (V.ix1 - V.ix0 - 10), y: g.surf - 6, s: 4 + 2 * Math.floor(Math.random() * 3),
+                     vy: 35 + 25 * Math.random(), drift: (Math.random() - .5) * 12, life: 0, max: 0 });
+    }
+  }
+  const ceiling = P.open ? -10 : V.top + 4;
+  for (const p of S.puffs) {
+    p.y -= p.vy * dt; p.x += p.drift * dt;
+    if (!p.max) { p.max = 1; p.life = 1; }
+    if (p.y < ceiling + 30) p.life -= dt * 1.6;
+  }
+  S.puffs = S.puffs.filter(p => p.life > 0 && p.y > ceiling - 10);
+}
+
+/* ---------- Diagramm ---------- */
+function renderDiagram(c) {
+  const L = 84, R = 795, T0 = 60, B = 455;
+  const zoom = $('zoom').checked;
+  const yMin = zoom ? -60 : -100, yMax = zoom ? 160 : 1300, yStep = zoom ? 20 : 200;
+  const ax = niceAxis(P.valid && P.Qend > 0 ? P.Qend * 1.1 : 1000);
+  const kJ = ax.max >= 20000;
+  const xs = q => L + q / ax.max * (R - L);
+  const ys = t => B - (t - yMin) / (yMax - yMin) * (B - T0);
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1)).join(' ');
+  let s = `<defs><clipPath id="plot"><rect x="${L}" y="${T0}" width="${R - L}" height="${B - T0}"/></clipPath></defs>`;
+
+  for (let T = Math.ceil(yMin / yStep) * yStep; T <= yMax; T += yStep) {
+    const y = ys(T);
+    s += `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="#e2e2e2"/>`;
+    s += `<text x="${L-8}" y="${y+5}" text-anchor="end" font-size="15" fill="#374151">${fmt(T)}</text>`;
+  }
+  if (!zoom) s += `<text x="${L-8}" y="${ys(100)+5}" text-anchor="end" font-size="12" fill="#6b7280">100</text>`;
+  for (let q = 0; q <= ax.max + 1e-9; q += ax.step) {
+    const x = xs(q);
+    s += `<line x1="${x}" x2="${x}" y1="${T0}" y2="${B}" stroke="#e5e5e5"/>`;
+    s += `<text x="${x}" y="${B+22}" text-anchor="middle" font-size="15" fill="#374151">${kJ ? fmt(q / 1000) : fmt(q)}</text>`;
+  }
+  for (const [T, col] of [[0, '#6b7280'], [100, '#6b7280'], [T_S, '#9a3412']])
+    if (T >= yMin && T <= yMax) s += `<line x1="${L}" x2="${R}" y1="${ys(T)}" y2="${ys(T)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="6 4" opacity=".7"/>`;
+  s += `<rect x="${L}" y="${T0}" width="${R-L}" height="${B-T0}" fill="none" stroke="#374151" stroke-width="1.5"/>`;
+  s += `<text x="${R}" y="${B+46}" text-anchor="end" font-size="16" fill="#1f2937">übertragene Wärme Q [${kJ ? 'kJ' : 'J'}]</text>`;
+  s += `<text transform="translate(24 ${(T0+B)/2}) rotate(-90)" text-anchor="middle" font-size="16" fill="#1f2937">Temperatur T [°C]</text>`;
+  s += `<text x="${L}" y="34" font-size="24" font-weight="700" fill="#1f2937">Q = ${fmt(S.Q)} J</text>`;
+  s += `<text x="${L+250}" y="34" font-size="18" fill="#374151">t = ${fmtTime(S.t)}</text>`;
+  s += `<line x1="${R-235}" x2="${R-209}" y1="20" y2="20" stroke="var(--lava)" stroke-width="4"/><text x="${R-203}" y="25" font-size="14">Lava (gibt Wärme ab)</text>`;
+  s += `<line x1="${R-235}" x2="${R-209}" y1="42" y2="42" stroke="var(--cold)" stroke-width="4"/><text x="${R-203}" y="47" font-size="14">Eis / Wasser / Dampf</text>`;
+
+  if (P.valid) {
+    const lavaPts = q => { const qs = [0, P.QsStart, P.QsEnd].filter(v => v > 1e-9 && v < q); qs.push(q); if (qs[0] !== 0) qs.unshift(0);
+                           return [...new Set(qs)].map(v => [v, Tl(P.Hl0 - v, P.ml)]); };
+    const waterPts = q => { const qs = [0, ...waterKnots(P.mi).map(h => h - P.Hw0)].filter(v => v > 1e-9 && v < q); qs.unshift(0); qs.push(q);
+                            return qs.map(v => [v, Tw(P.open ? Math.min(P.Hw0 + v, P.h3) : P.Hw0 + v, P.mi)]); };
+    s += `<g clip-path="url(#plot)">`;
+    if ($('pred').checked) {
+      s += `<path d="${path(lavaPts(P.Qend))}" fill="none" stroke="var(--lava)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+      s += `<path d="${path(waterPts(P.Qend))}" fill="none" stroke="var(--cold)" stroke-width="2" stroke-dasharray="7 5" opacity=".45"/>`;
+    }
+    const lp = S.Q > 0 ? lavaPts(S.Q) : [], wp = S.Q > 0 ? waterPts(S.Q) : [];
+    if (S.Q > 0) {
+      s += `<path d="${path(lp)}" fill="none" stroke="var(--lava)" stroke-width="4" stroke-linejoin="round"/>`;
+      s += `<path d="${path(wp)}" fill="none" stroke="var(--cold)" stroke-width="4" stroke-linejoin="round"/>`;
+    }
+    s += `</g>`;
+    // Plateau-Beschriftungen
+    const plateau = (pts, Tp, text, dy, col) => {
+      if (Tp < yMin || Tp > yMax) return;
+      for (let i = 0; i + 1 < pts.length; i++) if (Math.abs(pts[i][1] - Tp) < 1e-6 && Math.abs(pts[i+1][1] - Tp) < 1e-6) {
+        const x0 = xs(pts[i][0]), x1 = xs(pts[i+1][0]);
+        if (x1 - x0 > 80) s += `<text x="${(x0+x1)/2}" y="${ys(Tp)+dy}" text-anchor="middle" font-size="14" font-style="italic" fill="${col}" stroke="#fff" stroke-width="4" paint-order="stroke">${text}</text>`;
+      }
+    };
+    plateau(wp, 0, 'Eis schmilzt', 18, 'var(--cold)');
+    plateau(wp, 100, P.open ? 'Wasser verdampft, Dampf entweicht' : 'Wasser verdampft', -8, 'var(--cold)');
+    plateau(lp, T_S, 'Lava erstarrt', -8, '#9a3412');
+    // Punkt «Lava ganz erstarrt»
+    const showLim = $('pred').checked ? P.Qend : S.Q;
+    if (P.QsEnd <= showLim + 1e-6 && T_S >= yMin && T_S <= yMax) {
+      const x = xs(P.QsEnd), y = ys(T_S);
+      s += `<line x1="${x}" x2="${x}" y1="${T0}" y2="${B}" stroke="#2e1f4a" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+      s += `<rect x="${x-9}" y="${y-9}" width="18" height="18" fill="#2e1f4a" stroke="#fff" stroke-width="2"/>`;
+      s += `<rect x="${x-4}" y="${y-5}" width="5" height="5" fill="#7c5cbf"/>`;
+      const left = x > R - 190, tx = left ? x - 14 : x + 14, anc2 = left ? 'end' : 'start';
+      s += `<text x="${tx}" y="${y - 40}" text-anchor="${anc2}" font-size="15" font-weight="700" fill="#2e1f4a" stroke="#fff" stroke-width="5" paint-order="stroke">Lava ganz erstarrt</text>`;
+      s += `<text x="${tx}" y="${y - 23}" text-anchor="${anc2}" font-size="13" fill="#2e1f4a" stroke="#fff" stroke-width="5" paint-order="stroke">Q = ${fmt(P.QsEnd / 1000, 1)} kJ</text>`;
+    }
+    // aktuelle Punkte
+    const x = xs(S.Q), left = x > R - 130, anc = left ? 'end' : 'start', lx = left ? x - 12 : x + 12;
+    const point = (T, col, dy) => {
+      if (T > yMax) {
+        s += `<path d="M ${x} ${T0+2} l -8 14 l 16 0 z" fill="${col}"/>`;
+        s += `<text x="${lx}" y="${T0+18}" text-anchor="${anc}" font-size="15" font-weight="700" fill="${col}" stroke="#fff" stroke-width="5" paint-order="stroke">${fmt(T,0)} °C ↑</text>`;
+        return;
+      }
+      s += `<circle cx="${x}" cy="${ys(T)}" r="8" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+      s += `<text x="${lx}" y="${ys(T)+dy}" text-anchor="${anc}" font-size="16" font-weight="700" fill="${col}" stroke="#fff" stroke-width="5" paint-order="stroke">${fmt(T,1)} °C</text>`;
+    };
+    if (S.phase === 'done' && P.endReason === 'equal') {
+      if (c.tl <= yMax) {
+        s += `<circle cx="${x}" cy="${ys(c.tl)}" r="9" fill="#fff" stroke="#1f2937" stroke-width="2"/><circle cx="${x}" cy="${ys(c.tl)}" r="5" fill="#7c3aed"/>`;
+        s += `<text x="${lx}" y="${ys(c.tl)-14}" text-anchor="${anc}" font-size="17" font-weight="700" fill="#1f2937" stroke="#fff" stroke-width="5" paint-order="stroke">T<tspan font-size="12" dy="4">M</tspan><tspan dy="-4"> = ${fmt(c.tl,1)} °C</tspan></text>`;
+      } else point(c.tl, 'var(--lava)', -12);
+    } else {
+      point(c.tl, 'var(--lava)', -12);
+      point(c.tw, 'var(--cold)', 24);
+    }
+  }
+  $('diagram').innerHTML = s;
+}
+
+/* ---------- Tabelle, Status ---------- */
+const g1 = kg => fmt(kg * 1000, kg * 1000 < 10 ? 1 : 0) + ' g';
+function renderTable(c) {
+  if (!P.valid) { for (const id of ['r_tl','r_ll','r_ls','r_tw','r_wi','r_wl','r_wd']) $(id).textContent = '–'; return; }
+  $('r_tl').textContent = fmt(c.tl, 1) + ' °C';
+  $('r_ll').textContent = 'flüssig ' + g1(P.ml * c.lf);
+  $('r_ls').textContent = 'erstarrt ' + g1(P.ml * (1 - c.lf));
+  $('r_tw').textContent = fmt(c.tw, 1) + ' °C';
+  $('r_wi').textContent = 'Eis ' + g1(c.wi);
+  $('r_wl').textContent = 'Wasser ' + g1(c.wl);
+  $('r_wd').textContent = P.open ? 'Dampf entwichen ' + g1(c.esc) : 'Dampf ' + g1(c.wd);
+}
+function lavaText(c) {
+  const [a, b] = lavaKnots(P.ml);
+  if (c.Hl > b) return ['Die flüssige Lava kühlt ab.', 'ΔQ = m·c<sub>Lava</sub>·ΔT'];
+  if (c.Hl > a) return ['Die Lava erstarrt bei 1000 °C zu Gestein. Dabei gibt sie Erstarrungswärme ab, ihre Temperatur bleibt gleich.', 'ΔQ = m·L<sub>Lava</sub>'];
+  return ['Die Lava ist ganz erstarrt. Das Gestein kühlt weiter ab.', 'ΔQ = m·c<sub>Gestein</sub>·ΔT'];
+}
+function waterText(c) {
+  const [, h1, h2, h3] = waterKnots(P.mi);
+  if (c.Hw < 0) return ['Das Eis erwärmt sich.', 'ΔQ = m·c<sub>Eis</sub>·ΔT'];
+  if (c.Hw < h1) return ['Das Eis schmilzt bei 0 °C. Die Temperatur bleibt gleich, bis alles geschmolzen ist.', 'ΔQ = m·L<sub>f</sub>'];
+  if (c.Hw < h2) return ['Das Schmelzwasser erwärmt sich.', 'ΔQ = m·c<sub>Wasser</sub>·ΔT'];
+  if (c.Hw < h3) return [P.open ? 'Das Wasser siedet bei 100 °C und verdampft. Der Dampf entweicht aus dem offenen Gefäss.' : 'Das Wasser siedet bei 100 °C und verdampft. Der Dampf bleibt im Gefäss.', 'ΔQ = m·L<sub>v</sub>'];
+  return ['Der Dampf erwärmt sich weiter.', 'ΔQ = m·c<sub>Dampf</sub>·ΔT'];
+}
+function renderStatus(c) {
+  const el = $('status');
+  if (!P.valid) { el.innerHTML = '<div class="line">Bitte für Lava <b>und</b> Eis je eine Masse grösser als 0 g wählen.</div>'; return; }
+  if (S.phase === 'idle') { el.innerHTML = '<div class="line">Bereit. Mengen, Temperaturen und Gefäss wählen, dann <b>Start</b> drücken.</div>'; return; }
+  if (S.phase === 'done') {
+    const time = `Übertragene Wärme Q = ${fmt(S.Q)} J ≈ ${fmt(S.Q / 1000, 0)} kJ in t = ${fmtTime(S.t)}.`;
+    if (P.endReason === 'empty') {
+      el.innerHTML = `<div class="line"><b>Alles Wasser ist verdampft und entwichen.</b> Auf der kalten Seite ist nichts mehr da, das Wärme aufnehmen könnte. Die Lava bleibt bei ${fmt(c.tl, 1)} °C.</div><div class="line">${time}</div>`;
+      return;
+    }
+    let extra;
+    if (c.lf > 0.0005 && c.lf < 0.9995) extra = `Ein Teil der Lava ist noch flüssig (${g1(P.ml * c.lf)}), der Rest ist erstarrt.`;
+    else if (c.lf <= 0.0005) extra = 'Die ganze Lava ist zu Gestein erstarrt.';
+    else extra = 'Die Lava ist noch ganz flüssig.';
+    let wat = c.wi > 1e-7 ? `Es ist noch ${g1(c.wi)} Eis übrig.` : c.wd > 1e-7 && c.wl > 1e-7 ? `Ein Teil des Wassers ist verdampft (${g1(c.wd)}).` :
+              c.wd > 1e-7 ? 'Das ganze Wasser ist verdampft.' : c.esc > 1e-7 ? `${g1(c.esc)} Dampf sind entwichen.` : '';
+    el.innerHTML = `<div class="line"><b>Gleichgewicht:</b> Lava und ${c.wd > 1e-7 && c.wl < 1e-7 ? 'Dampf' : 'Wasser'} haben dieselbe Temperatur T<sub>M</sub> = <b>${fmt(c.tl, 1)} °C</b>.</div>
+      <div class="line">${extra} ${wat}</div><div class="line">${time}</div>`;
+    return;
+  }
+  const l = lavaText(c), w = waterText(c);
+  el.innerHTML = (S.phase === 'paused' ? '<div class="line"><b>Pausiert.</b></div>' : '') +
+    `<div class="line"><span class="lava"><b>Lava:</b></span> ${l[0]}<span class="f">${l[1]}</span></div>
+     <div class="line"><span class="cold"><b>Wasser:</b></span> ${w[0]}<span class="f">${w[1]}</span></div>`;
+}
+function renderOutputs() {
+  $('ml_o').textContent = fmt(+$('ml').value) + ' g';
+  $('tl_o').textContent = fmt(+$('tl').value) + ' °C';
+  $('mi_o').textContent = fmt(+$('mi').value) + ' g';
+  $('ti_o').textContent = fmt(+$('ti').value) + ' °C';
+  $('pw_o').textContent = fmt(+$('pw').value) + ' W';
+  $('vessel_note').textContent = P.open ? 'Offen: Der Dampf entweicht, Wasser wird höchstens 100 °C warm.'
+                                        : 'Geschlossen: Der Dampf bleibt im Gefäss und erwärmt sich weiter.';
+  $('speed_note').textContent = $('speed').value === 'auto' && P.valid ? `Ein Durchlauf dauert etwa 15 s (Faktor ${fmt(speedFactor(), 0)} ×).` : '';
+}
+function updateButtons() {
+  const locked = S.phase === 'running' || S.phase === 'paused';
+  for (const id of ['ml','tl','mi','ti','pw','v_open','v_closed']) $(id).disabled = locked;
+  const canRun = P.valid && P.Qend > 0 && S.phase !== 'done';
+  $('b_start').disabled = !canRun || S.phase === 'running';
+  $('b_start').textContent = S.phase === 'paused' ? 'Weiter' : 'Start';
+  $('b_pause').disabled = S.phase !== 'running';
+  $('b_reset').disabled = S.phase === 'idle';
+}
+function renderInfo() {
+  const c = current();
+  renderDiagram(c); renderTable(c); renderStatus(c); renderOutputs(); updateButtons();
+  S.dirty = false;
+}
+
+/* ---------- Ablauf ---------- */
+function loop(ts) {
+  if (S.last === null) S.last = ts;
+  const dt = Math.min(0.1, (ts - S.last) / 1000);
+  S.last = ts;
+  if (S.phase === 'running' && P.valid) {
+    const Qold = S.Q;
+    S.t += dt * speedFactor();
+    S.Q = P.pow * S.t;
+    if (S.Q >= P.Qend) { S.Q = P.Qend; S.t = P.Qend / P.pow; S.phase = 'done'; }
+    if (Qold < P.QsEnd && S.Q >= P.QsEnd) S.flash = { text: 'Die Lava ist ganz erstarrt!', until: performance.now() + 2500 };
+    if (P.open && Qold < P.Qvap && S.Q >= P.Qvap) S.flash = { text: 'Alles Wasser ist verdampft!', until: performance.now() + 2500 };
+    S.dirty = true;
+  }
+  const c = P.valid ? current() : null;
+  if (S.phase !== 'paused' && c) {
+    const boiling = S.phase === 'running' && Math.abs(c.tw - 100) < 1e-6 && c.wl > 1e-7;
+    updatePuffs(dt, c, boiling);
+  }
+  if (S.dirty) renderInfo();
+  if (ts - S.lastScene > 50) { S.lastScene = ts; renderScene(c || {}, ts); }
+  requestAnimationFrame(loop);
+}
+function start() { if (P.valid && P.Qend > 0 && S.phase !== 'running' && S.phase !== 'done') { S.phase = 'running'; S.dirty = true; } }
+function pause() { if (S.phase === 'running') { S.phase = 'paused'; S.dirty = true; } }
+function reset() { S.phase = 'idle'; S.Q = 0; S.t = 0; S.puffs = []; S.flash = null; readParams(); lavaCells = []; S.dirty = true; }
+
+$('b_start').addEventListener('click', start);
+$('b_pause').addEventListener('click', pause);
+$('b_reset').addEventListener('click', reset);
+for (const id of ['pred', 'zoom', 'speed']) $(id).addEventListener('change', () => S.dirty = true);
+for (const id of ['ml','tl','mi','ti','pw']) $(id).addEventListener('input', reset);
+for (const id of ['v_open','v_closed']) $(id).addEventListener('change', reset);
+$('moreLink').addEventListener('click', () => $('dlg').showModal());
+$('dlgClose').addEventListener('click', () => $('dlg').close());
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || $('dlg').open || (['BUTTON','SELECT','INPUT'].includes(e.target.tagName) && e.target.type !== 'range')) return;
+  e.preventDefault();
+  if (S.phase === 'running') pause(); else start();
+});
+
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

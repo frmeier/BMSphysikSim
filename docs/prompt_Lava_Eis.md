@@ -37,3 +37,30 @@ Umsetzung (Notizen von Claude):
 - Geschlossenes Gefäss: Dampf bleibt drin, Druck vereinfacht konstant (Normaldruck). Offenes Gefäss: Dampf entweicht, Wasser höchstens 100 °C; ist alles verdampft, endet der Wärmefluss.
 - Startwerte 1000 g Lava bei 1150 °C, 100 g Eis bei −10 °C, 1000 W: geschlossen T_M = 1000 °C mit 53 % erstarrter Lava (Q = 483 kJ); offen ist nach 303 kJ alles Wasser verdampft.
 - Der Punkt «Lava ganz erstarrt» ist im Diagramm mit Marke, senkrechter Linie und Q-Wert markiert, in der Szene erscheint eine Meldung.
+
+
+Erweiterung: Dampfkochtopf mit Druckanstieg
+-------------------------------------------
+
+```
+Wir könnten als Option auch noch die Druckzunahme einbauen.
+```
+
+Vorschlag von Claude: dritte Gefässwahl «Dampfkochtopf» (dicht und starr), Manometer, Abschnitt im Erklärfenster. Fragen: Volumen fest oder Regler? Einfaches Modell (ideales Gas, Clausius-Clapeyron) oder genaue Wasserdampftafeln? Druck als Diagramm? Grenze des Gefässes? Luft und Volumen der Stoffe weglassen?
+
+Antworten meinerseits:
+
+```
+1: Gut
+2: Ok, dann nehmen wir b)
+3: Druckverlauf gerne auch als Diagramm
+4: Mein Sohn wünscht eine Explosion 😉 Also ein Dampfkochtopf, der bei etwa 16 bar zerbersten wird.
+5: Ja, weglassen. In einem Dampfkochtopf würde die Luft auch schnell durch das Ventil zu Beginn entweichen
+```
+
+Umsetzung (Notizen von Claude):
+
+- Wasser und Dampf bei festem Volumen: Sättigungswerte (p, v′, v″, u′, u″) für 0–230 °C und u, p für überhitzten Dampf auf einem Gitter aus Dichte und Temperatur, vorab mit CoolProp 8.1 (IAPWS) berechnet und als Tabelle in die HTML-Datei eingebaut. Energiebilanz mit der inneren Energie (keine Volumenarbeit).
+- Topfvolumen 1–20 L (Start 5 L). Mit den Startwerten (100 g Eis) birst der Topf bei Q ≈ 190 kJ, das Wasser hat dann 201 °C. Mit 20 g Eis in 20 L bleibt der Druck bei rund 6 bar, es stellt sich ein Gleichgewicht ein.
+- Sonderfall randvoller Topf (z. B. 1000 g in 1 L): Er birst, sobald das Eis geschmolzen ist.
+- Explosion: Deckel und Wandstücke fliegen weg, «BUMM!»; im Diagramm ist der Punkt markiert. Das Erklärfenster erwähnt das Sicherheitsventil echter Dampfkochtöpfe.
